@@ -1,0 +1,17 @@
+.venv
+__pycache__
+*.pyc
+*.pyo
+.env
+.security
+.arts
+.codeartsdoer
+*.log
+scripts/*.log
+scripts/cloudflared.exe
+scripts/firefly_video_*.png
+exam_images
+exam_extracted.txt
+output/*.zip
+output/~$*
+.git

@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>看山调解员Agent · 工作台</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          zhihu: { DEFAULT: "#0084FF", dark: "#0055A4", light: "#E6F2FF" },
+          pro: "#FF5A5F",
+          con: "#2D6CDF",
+        },
+        fontFamily: {
+          sans: ['"PingFang SC"', '"Microsoft YaHei"', "system-ui", "sans-serif"],
+        },
+      },
+    },
+  };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<style>
+  :root { --zhihu:#0084FF; --zhihu-dark:#0055A4; --pro:#FF5A5F; --con:#2D6CDF; }
+  body {
+    background:
+      radial-gradient(1200px 600px at 10% -10%, #dceafe 0%, rgba(220,234,254,0) 60%),
+      radial-gradient(900px 500px at 110% 0%, #e8f1ff 0%, rgba(232,241,255,0) 55%),
+      linear-gradient(180deg, #f5f9ff 0%, #eef4fc 100%);
+    font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    color: #14202e;
+  }
+  @keyframes breathe {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+  }
+  .avatar-breathe { animation: breathe 3.4s ease-in-out infinite; }
+  @keyframes ringPulse {
+    0% { transform: scale(1); opacity: .5; }
+    70% { transform: scale(1.45); opacity: 0; }
+    100% { opacity: 0; }
+  }
+  .avatar-ring { animation: ringPulse 2.6s ease-out infinite; }
+  @keyframes riseIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+  .msg { animation: riseIn .28s ease both; }
+  @keyframes blink { 0%,100% { opacity: .25; } 40% { opacity: 1; } }
+  .dot { animation: blink 1.3s infinite; }
+  .dot:nth-child(2) { animation-delay: .18s; }
+  .dot:nth-child(3) { animation-delay: .36s; }
+  .typing::after {
+    content: "▍"; color: var(--zhihu); margin-left: 1px;
+    animation: blink 1s steps(1) infinite;
+  }
+  .bubble-prose { white-space: pre-wrap; word-break: break-word; line-height: 1.75; }
+  .thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+  .thin-scroll::-webkit-scrollbar-thumb { background: #c5dbf5; border-radius: 999px; }
+  .thin-scroll::-webkit-scrollbar-track { background: transparent; }
+  .temp-fill { transition: width 1.1s cubic-bezier(.2,.8,.2,1), background .5s ease; }
+  .temp-fill.low { background: linear-gradient(90deg, #34d399, #22c55e); }
+  .temp-fill.mid { background: linear-gradient(90deg, #fbbf24, #f59e0b); }
+  .temp-fill.high { background: linear-gradient(90deg, #fb7185, #ef4444); }
+  .chip { transition: all .18s ease; }
+  .chip:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,132,255,.18); border-color: var(--zhihu); }
+  .modal-mask { animation: riseIn .2s ease both; }
+  .modal-card { animation: riseIn .26s cubic-bezier(.2,.9,.3,1.1) both; }
+  .reason-bar > span { display:block; height:100%; border-radius:999px; }
+  .fallacy-card { transition: transform .16s ease; }
+  .fallacy-card:hover { transform: translateX(2px); }
+  .stance-btn {
+    border: 1px solid #e2e8f0; background: #fff; color: #64748b;
+    transition: all .16s ease;
+  }
+  .stance-btn.active {
+    background: var(--zhihu); color: #fff; border-color: var(--zhihu);
+    box-shadow: 0 4px 12px rgba(0,132,255,.25);
+  }
+  .spectrum-seg { transition: width .9s cubic-bezier(.2,.8,.2,1); }
+  .cloud-tag { transition: transform .16s ease; }
+  .cloud-tag:hover { transform: translateY(-2px) scale(1.04); }
+
+  body.loader-locked { overflow: hidden; }
+  .sakura-loader {
+    background:
+      radial-gradient(120% 90% at 50% 6%, #ffe9f0 0%, #ffdfe9 34%, #f7dbe6 70%, #f1d2de 100%);
+    opacity: 1;
+    transition: opacity .9s cubic-bezier(.4, 0, .2, 1), transform 1.1s cubic-bezier(.4, 0, .2, 1);
+  }
+  .sakura-loader.is-leaving { opacity: 0; transform: scale(1.04); pointer-events: none; }
+  .sakura-bg { filter: saturate(1.06) brightness(1.02); }
+  .sakura-bg-tint {
+    background:
+      linear-gradient(180deg, rgba(255, 246, 250, .30) 0%, rgba(255, 255, 255, 0) 26%, rgba(255, 244, 249, .05) 62%, rgba(255, 235, 244, .34) 100%),
+      radial-gradient(circle at 50% 44%, rgba(255, 255, 255, .20) 0%, rgba(255, 255, 255, 0) 58%);
+  }
+  .sakura-canvas { touch-action: manipulation; }
+  .sakura-content { animation: sakuraContentIn 1.25s cubic-bezier(.2, .8, .2, 1) both; padding-bottom: 2vh; pointer-events: none; }
+  .sakura-eyebrow {
+    display: inline-block;
+    padding: 5px 13px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .55);
+    backdrop-filter: blur(7px);
+    border: 1px solid rgba(214, 150, 175, .35);
+    font-size: 10px;
+    letter-spacing: .4em;
+    color: #a2506e;
+    text-transform: uppercase;
+    box-shadow: 0 3px 12px rgba(196, 120, 150, .14);
+  }
+  .sakura-title {
+    margin-top: 16px;
+    font-size: clamp(40px, 6.6vw, 72px);
+    font-weight: 800;
+    letter-spacing: .12em;
+    color: #8a3d5c;
+    background: linear-gradient(180deg, #c05e86 0%, #8f3f60 52%, #b35e80 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 2px 10px rgba(255, 255, 255, .75)) drop-shadow(0 8px 26px rgba(168, 86, 120, .30));
+  }
+  .sakura-subtitle {
+    display: inline-block;
+    margin-top: 14px;
+    padding: 6px 16px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .6);
+    backdrop-filter: blur(7px);
+    border: 1px solid rgba(214, 150, 175, .3);
+    font-size: 12.5px;
+    letter-spacing: .14em;
+    color: #7a4a5e;
+    box-shadow: 0 3px 12px rgba(196, 120, 150, .14);
+  }
+  .sakura-hint {
+    display: inline-block;
+    margin-top: 24px;
+    padding: 7px 18px;
+    border: 1px solid rgba(214, 130, 160, .5);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .66);
+    backdrop-filter: blur(8px);
+    color: #b23b6b;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .12em;
+    box-shadow: 0 6px 20px rgba(210, 110, 150, .22), inset 0 0 0 1px rgba(255, 255, 255, .5);
+    animation: hintPulse 2.4s ease-in-out infinite;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  .sakura-progress-wrap { margin-top: 20px; width: 260px; }
+  .sakura-progress-track { height: 4px; overflow: hidden; border-radius: 999px; background: rgba(255, 255, 255, .6); box-shadow: inset 0 0 6px rgba(180, 110, 140, .25); }
+  .sakura-progress-bar { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ff9bbb, #ff6f9c, #ff8fb4); box-shadow: 0 0 16px rgba(255, 120, 160, .8); transition: width .18s ease; }
+  .sakura-progress-text { margin-top: 10px; font-size: 10.5px; letter-spacing: .16em; color: #a2607a; }
+  .sakura-footnote { margin-top: 42px; font-size: 9.5px; letter-spacing: .26em; color: rgba(140, 90, 110, .72); }
+  .sakura-flash { pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .98) 0%, rgba(255, 214, 228, .55) 30%, transparent 64%); }
+  .sakura-loader.is-charging .sakura-flash { animation: flashBurst 1.85s ease-out forwards; }
+  .sakura-loader.is-charging .sakura-hint { opacity: 0; transition: opacity .3s ease; }
+  .sakura-loader.is-leaving .sakura-content { opacity: 0; transform: scale(.96); transition: opacity .7s ease, transform .9s ease; }
+
+  @keyframes sakuraContentIn {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes hintPulse { 0%, 100% { opacity: .72; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-2px); } }
+  @keyframes flashBurst {
+    0% { opacity: 0; transform: scale(.4); }
+    38% { opacity: .9; }
+    100% { opacity: 0; transform: scale(2.1); }
+  }
+  @media (max-width: 640px) {
+    .sakura-progress-wrap { width: 220px; }
+    .sakura-title { letter-spacing: .06em; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sakura-hint { animation: none !important; }
+  }
+/* ===== 双模式：思考模式粉色主题 + 切换动画 ===== */
+  body.mode-thinking {
+    --zhihu: #EC4899;
+    --zhihu-dark: #DB2777;
+    background:
+      radial-gradient(1200px 600px at 10% -10%, #ffe0ef 0%, rgba(255, 224, 239, 0) 60%),
+      radial-gradient(900px 500px at 110% 0%, #ffe9f4 0%, rgba(255, 233, 244, 0) 55%),
+      linear-gradient(180deg, #fff5fa 0%, #fdeef5 100%) !important;
+  }
+  body.mode-thinking header { background-color: rgba(255, 246, 250, .85) !important; border-color: #fbcfe8 !important; }
+  body.mode-thinking main section { border-color: #fbcfe8 !important; box-shadow: 0 12px 34px rgba(236, 72, 153, .12) !important; }
+  body.mode-thinking .bg-zhihu { background-color: #EC4899 !important; }
+  body.mode-thinking .hover\:bg-zhihu-dark:hover { background-color: #DB2777 !important; }
+  body.mode-thinking .text-zhihu { color: #EC4899 !important; }
+  body.mode-thinking .border-zhihu { border-color: #EC4899 !important; }
+  body.mode-thinking .bg-zhihu-light { background-color: #ffe4f1 !important; }
+  body.mode-thinking [class*="from-zhihu-light"] {
+    background-image: linear-gradient(to right, rgba(255, 228, 241, .78), #ffffff) !important;
+  }
+  body.mode-thinking .typing::after { color: #EC4899; }
+  /* 思考模式：隐藏检索专属区块，显示思考区块 */
+  body.mode-thinking #chatList,
+  body.mode-thinking #topicPanel,
+  body.mode-thinking #stancePanel,
+  body.mode-thinking #clarifyHint,
+  body.mode-thinking #reportEmpty,
+  body.mode-thinking #evidencePanel,
+  body.mode-thinking #reportBody,
+  body.mode-thinking #sourceEmpty,
+  body.mode-thinking #sourceViewer { display: none !important; }
+  body.mode-thinking #thinkChatList,
+  body.mode-thinking #thinkTracePanel { display: block !important; }
+  body.mode-thinking #thinkWorkspacePanel { display: flex !important; }
+  body:not(.mode-thinking) #thinkChatList,
+  body:not(.mode-thinking) #thinkTracePanel,
+  body:not(.mode-thinking) #thinkWorkspacePanel { display: none !important; }
+  @keyframes modeSwap {
+    0% { opacity: 0; transform: translateY(10px) scale(.986); }
+    100% { opacity: 1; transform: none; }
+  }
+  body.mode-swapping header,
+  body.mode-swapping main { animation: modeSwap .34s ease both; }
+</style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+<div id="sakuraLoader" class="sakura-loader fixed inset-0 z-[100] flex items-center justify-center overflow-hidden">
+  <img id="sakuraBg" class="sakura-bg absolute inset-0 h-full w-full object-cover" src="assets/sakura-loader.gif" alt="" aria-hidden="true" />
+  <div class="sakura-bg-tint absolute inset-0"></div>
+  <canvas id="sakuraCanvas" class="sakura-canvas absolute inset-0 h-full w-full"></canvas>
+  <div class="sakura-flash absolute inset-0 z-30"></div>
+
+  <div class="sakura-content relative z-10 flex flex-col items-center px-6 text-center">
+    <p class="sakura-eyebrow">SAKURA BLOSSOM · 知乎</p>
+    <h1 class="sakura-title">看山调解员</h1>
+    <p class="sakura-subtitle">点一片落樱，唤醒看山</p>
+
+    <p id="sakuraHint" class="sakura-hint">点击飘落的樱花 · 进入 Agent</p>
+
+    <div id="sakuraLoading" class="sakura-progress-wrap hidden">
+      <div class="sakura-progress-track">
+        <span id="sakuraProgressBar" class="sakura-progress-bar"></span>
+      </div>
+      <p id="sakuraProgressText" class="sakura-progress-text">正在收集樱瓣…</p>
+    </div>
+
+    <p class="sakura-footnote">理性 · 温和 · 冷幽默 · 不编造数据</p>
+  </div>
+</div>
+
+<header class="sticky top-0 z-30 border-b border-blue-100/70 bg-white/80 backdrop-blur">
+  <div class="mx-auto grid h-16 w-full max-w-[1440px] grid-cols-[1fr_auto_1fr] items-center gap-3 px-4">
+    <div class="flex items-center justify-start">
+      <div class="flex items-center rounded-full bg-slate-900 p-1 shadow-lg shadow-slate-300/50 ring-1 ring-white/10">
+        <button id="modeSearch" class="mode-tab rounded-full px-3 py-1.5 text-[11.5px] font-semibold text-white transition">检索模式</button>
+        <button id="modeThink" class="mode-tab rounded-full px-3 py-1.5 text-[11.5px] font-semibold text-slate-400 transition hover:text-white">思考模式</button>
+      </div>
+    </div>
+    <div class="flex items-center justify-center gap-3">
+      <img src="kanshanlogo.webp" alt="看山" class="h-10 w-10 rounded-2xl object-cover shadow-lg shadow-blue-200/60" />
+      <div class="leading-tight">
+        <h1 class="text-[16px] font-bold tracking-wide text-slate-800">看山调解员Agent</h1>
+        <p class="text-[11px] text-slate-400">争议话题 · 理性拆解 · 情绪降温</p>
+      </div>
+    </div>
+    <div class="flex items-center justify-end gap-2">
+      <button id="capabilityBtn" class="rounded-full border border-blue-100 bg-white px-3 py-2 text-[13px] font-medium text-slate-500 shadow-sm transition hover:border-zhihu hover:text-zhihu">
+        ⚙️ 能力
+      </button>
+      <button id="historyBtn" class="rounded-full border border-blue-100 bg-white px-3 py-2 text-[13px] font-medium text-slate-500 shadow-sm transition hover:border-zhihu hover:text-zhihu">
+        🕘 历史
+      </button>
+      <button id="loginBtn" class="rounded-full bg-zhihu px-4 py-2 text-[13px] font-semibold text-white shadow-md shadow-blue-200 transition hover:bg-zhihu-dark">
+        知乎登录
+      </button>
+      <div id="userArea" class="hidden items-center gap-2 rounded-full border border-blue-100 bg-white py-1 pl-1 pr-3 shadow-sm">
+        <div id="userAvatar" class="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-blue-100 to-blue-50 text-base">🦊</div>
+        <span id="userGreeting" class="text-[13px] font-medium text-slate-600">你好</span>
+        <button id="switchUser" class="text-[11px] text-slate-400 underline-offset-2 hover:text-zhihu hover:underline">切换</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="mx-auto grid w-full max-w-[1440px] flex-1 gap-5 px-4 py-6 lg:grid-cols-[360px_minmax(0,1fr)_340px]">
+
+  <section class="flex h-[calc(100vh-6.5rem)] min-h-[620px] flex-col overflow-hidden rounded-3xl border border-blue-50 bg-white shadow-xl shadow-blue-100/50">
+
+    <div class="flex items-center gap-4 border-b border-slate-100 bg-gradient-to-r from-zhihu-light/70 to-white px-5 py-4">
+      <div class="relative">
+        <span class="avatar-ring absolute inset-0 rounded-full bg-zhihu/25"></span>
+        <img src="kanshan.webp" alt="刘看山" class="avatar-breathe relative h-14 w-14 rounded-full border-4 border-white object-cover shadow-md" />
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h2 id="chatTitle" class="text-[15px] font-bold text-slate-800">刘看山</h2>
+          <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-600">在线</span>
+          <span id="modeBadge" class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">检索模式</span>
+          <span id="memoryBadge" class="hidden rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-semibold text-violet-500">🧠 记得你</span>
+        </div>
+        <p class="mt-0.5 text-[12px] text-slate-400">知乎吉祥物 · 理性 · 温和 · 冷幽默</p>
+      </div>
+    </div>
+
+    <div id="chatList" class="thin-scroll flex-1 space-y-4 overflow-y-auto px-4 py-4">
+      <div class="msg flex gap-2">
+        <img src="kanshan.webp" alt="刘看山" class="mt-0.5 h-8 w-8 shrink-0 rounded-full object-cover" />
+        <div class="max-w-[85%] rounded-2xl rounded-tl-sm bg-slate-50 px-4 py-3 text-[13.5px] text-slate-700 bubble-prose shadow-sm">
+          你好，我是刘看山。把那些吵得不可开交的话题丢给我吧，我帮你把双方的底牌翻出来，也顺便看看，是谁在偷偷跨服聊天。
+        </div>
+      </div>
+    </div>
+
+    <div id="thinkChatList" class="thin-scroll flex-1 space-y-4 overflow-y-auto px-4 py-4"></div>
+
+    <div id="topicPanel" class="px-4">
+      <div class="mb-2 flex items-center justify-between">
+        <p id="topicLabel" class="text-[11px] font-medium text-slate-400">知乎实时热榜</p>
+        <button id="hotRefresh" class="text-[10px] text-slate-300 transition hover:text-zhihu">刷新</button>
+      </div>
+      <div id="topicChips" class="flex flex-wrap gap-2">
+        <button class="chip rounded-full border border-blue-100 bg-white px-3 py-1.5 text-[12px] text-slate-600" data-topic="该不该躺平">该不该躺平</button>
+        <button class="chip rounded-full border border-blue-100 bg-white px-3 py-1.5 text-[12px] text-slate-600" data-topic="AI会取代人吗">AI会取代人吗</button>
+        <button class="chip rounded-full border border-blue-100 bg-white px-3 py-1.5 text-[12px] text-slate-600" data-topic="年轻人该不该买房">年轻人该不该买房</button>
+        <button class="chip rounded-full border border-blue-100 bg-white px-3 py-1.5 text-[12px] text-slate-600" data-topic="要不要读研">要不要读研</button>
+        <button class="chip rounded-full border border-blue-100 bg-white px-3 py-1.5 text-[12px] text-slate-600" data-topic="职场是否应该内卷">职场是否应该内卷</button>
+      </div>
+    </div>
+
+    <div id="stancePanel" class="px-4 pt-3">
+      <div class="flex items-center gap-2">
+        <span class="text-[11px] font-medium text-slate-400">你的立场</span>
+        <div id="stanceGroup" class="flex gap-1.5">
+          <button data-stance="neutral" class="stance-btn active rounded-full px-3 py-1 text-[11.5px] font-medium">中立</button>
+          <button data-stance="pro" class="stance-btn rounded-full px-3 py-1 text-[11.5px] font-medium">正方</button>
+          <button data-stance="con" class="stance-btn rounded-full px-3 py-1 text-[11.5px] font-medium">反方</button>
+        </div>
+        <span class="ml-auto text-[10px] text-slate-300">看山会据此做偏见体检</span>
+      </div>
+    </div>
+
+    <div id="clarifyHint" class="mx-4 mt-2 hidden rounded-lg bg-amber-50 px-3 py-1.5 text-[11px] leading-relaxed text-amber-600"></div>
+
+    <div class="border-t border-slate-100 p-4">
+      <div class="flex items-end gap-2 rounded-2xl border border-slate-200 bg-slate-50/60 p-2 transition focus-within:border-zhihu focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100">
+        <textarea id="input" rows="1" placeholder="输入一个争议话题，比如：该不该躺平"
+          class="max-h-28 flex-1 resize-none bg-transparent px-2 py-1.5 text-[13.5px] text-slate-700 outline-none placeholder:text-slate-400"></textarea>
+        <button id="sendBtn" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zhihu text-white shadow-md shadow-blue-200 transition hover:bg-zhihu-dark disabled:cursor-not-allowed disabled:opacity-50">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4"><path d="M3.4 20.4l17.45-7.48a1 1 0 000-1.84L3.4 3.6a.9.9 0 00-1.24 1.02L4 11l11 1-11 1-1.84 6.38a.9.9 0 001.24 1.02z"/></svg>
+        </button>
+      </div>
+      <p class="mt-1.5 text-center text-[10.5px] text-slate-300">Enter 发送 · Shift + Enter 换行 · 看山不编造数据</p>
+    </div>
+  </section>
+
+  <section id="reportCard" class="relative flex h-[calc(100vh-6.5rem)] min-h-[620px] flex-col overflow-hidden rounded-3xl border border-blue-50 bg-white shadow-xl shadow-blue-100/50">
+    <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+      <div class="flex items-center gap-2">
+        <span class="text-lg">📋</span>
+        <h2 id="reportTitle" class="text-[15px] font-bold text-slate-800">看山观察报告</h2>
+      </div>
+      <span class="flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-[10.5px] font-semibold text-zhihu">
+        <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-zhihu"></span>实时
+      </span>
+    </div>
+
+    <div id="thinkTracePanel" class="thin-scroll hidden flex-1 space-y-3 overflow-y-auto p-5">
+      <div class="rounded-2xl border border-pink-100 bg-pink-50/60 px-4 py-3 text-[12px] text-pink-600">
+        <span class="font-semibold">推理 · 工具轨迹</span>
+        <p class="mt-1 text-[11px] text-pink-400">看山在思考模式下的分步推理、工具调用与电脑操作会显示在这里。</p>
+      </div>
+      <div id="thinkTraceList" class="space-y-2"></div>
+    </div>
+
+    <div class="thin-scroll relative flex-1 overflow-y-auto">
+      <div id="reportEmpty" class="flex h-full flex-col items-center justify-center px-8 text-center">
+        <img src="kanshan.webp" alt="刘看山" class="avatar-breathe mb-4 h-20 w-20 rounded-full object-cover" />
+        <p id="reportEmptyText" class="text-[14px] font-semibold text-slate-500">看山正在等一个值得聊聊的话题</p>
+        <p class="mt-2 text-[12px] text-slate-400">左边抛个问题过来，右边的报告就会活起来</p>
+        <div id="reportEmptyDots" class="mt-3 hidden text-2xl font-bold text-zhihu">
+          <span class="dot">·</span><span class="dot">·</span><span class="dot">·</span>
+        </div>
+      </div>
+
+      <div id="evidencePanel" class="hidden space-y-4 p-5">
+        <div class="rounded-2xl bg-gradient-to-r from-zhihu-light to-white px-4 py-3">
+          <div class="flex items-center gap-2">
+            <span class="text-base">🔎</span>
+            <span class="text-[14px] font-bold text-slate-700">看山找到了 <b id="evCount" class="text-zhihu">0</b> 条证据</span>
+            <span id="evSource" class="rounded-full bg-slate-100 px-2 py-0.5 text-[9.5px] font-semibold text-slate-400">—</span>
+            <span id="evRounds" class="ml-auto rounded-full bg-white px-2 py-0.5 text-[10.5px] font-semibold text-slate-400 shadow-sm">检索 1 轮</span>
+          </div>
+          <p class="mt-1 text-[11px] leading-relaxed text-slate-400">先确认这些内容是不是你想聊的；也可以补充一个角度，再让看山生成报告。</p>
+        </div>
+
+        <div class="flex h-3.5 w-full overflow-hidden rounded-full bg-slate-200">
+          <div id="evPro" class="h-full bg-pro transition-all" style="width:0%"></div>
+          <div id="evNeutral" class="h-full bg-slate-300 transition-all" style="width:0%"></div>
+          <div id="evCon" class="h-full bg-con transition-all" style="width:0%"></div>
+        </div>
+        <div class="flex items-center justify-between text-[10.5px]">
+          <span class="font-medium text-pro">🔴 正方 <b id="evProNum">0</b></span>
+          <span class="font-medium text-slate-400">⚪ 中立 <b id="evNeutralNum">0</b></span>
+          <span class="font-medium text-con">🔵 反方 <b id="evConNum">0</b></span>
+        </div>
+
+        <ul id="evList" class="thin-scroll max-h-[36vh] space-y-2 overflow-y-auto pr-1"></ul>
+
+        <div class="rounded-2xl bg-slate-50 p-3">
+          <label class="mb-1 block text-[11px] font-medium text-slate-400">补充角度（可选）</label>
+          <input id="evSupplement" maxlength="60" placeholder="例如：想看看躺平对家庭关系的影响"
+            class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12.5px] outline-none transition focus:border-zhihu focus:ring-2 focus:ring-blue-100" />
+        </div>
+
+        <div class="flex gap-2">
+          <button id="evCancel" class="flex-1 rounded-2xl border border-slate-200 py-2.5 text-[12.5px] font-semibold text-slate-500 transition hover:bg-slate-50">换个话题</button>
+          <button id="evConfirm" class="flex-[2] rounded-2xl bg-gradient-to-r from-zhihu to-zhihu-dark py-2.5 text-[13px] font-bold text-white shadow-lg shadow-blue-200 transition hover:brightness-110">
+            确认，生成观察报告
+          </button>
+        </div>
+      </div>
+
+      <div id="reportBody" class="hidden space-y-4 p-5">
+        <div id="safetyBanner" class="hidden rounded-2xl border border-amber-100 bg-amber-50 px-4 py-3 text-[12px] leading-relaxed text-amber-700">
+          <span class="mr-1">🫧</span><span id="safetyText"></span>
+        </div>
+
+        <div class="flex items-center gap-2 rounded-2xl bg-gradient-to-r from-zhihu-light to-white px-4 py-3">
+          <span class="text-base">💬</span>
+          <span class="text-[14px] font-semibold text-slate-700">话题：</span>
+          <span id="topicName" class="truncate text-[14px] font-bold text-zhihu">—</span>
+          <span id="engineBadge" class="ml-auto shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-400">—</span>
+        </div>
+
+        <div id="criticBadge" class="hidden flex items-center gap-1.5 rounded-2xl bg-emerald-50 px-4 py-2.5 text-[11.5px] leading-relaxed text-emerald-600">
+          <span>✅</span><span id="criticText"></span>
+        </div>
+
+        <div id="ragCard" class="hidden rounded-2xl border border-violet-100 bg-violet-50/60 p-4">
+          <div class="mb-2 flex items-center justify-between">
+            <h3 class="flex items-center gap-1.5 text-[13px] font-bold text-violet-700"><span>📚</span> 知识库依据</h3>
+            <span id="ragCount" class="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-violet-400">0 条</span>
+          </div>
+          <div id="ragList" class="space-y-1.5"></div>
+        </div>
+
+        <div class="rounded-2xl bg-slate-50/80 p-4">
+          <div class="mb-3 flex items-center justify-between">
+            <h3 class="flex items-center gap-1.5 text-[13px] font-bold text-slate-700"><span>🌡️</span> 情绪温度</h3>
+            <span id="tempIcon" class="text-[18px]">🌡️</span>
+          </div>
+          <div class="mb-2 flex items-baseline gap-2">
+            <span id="tempScore" class="text-4xl font-extrabold tracking-tight text-slate-800">--</span>
+            <span class="text-sm font-semibold text-slate-400">%</span>
+            <span id="tempLabel" class="ml-auto rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-500 shadow-sm">—</span>
+          </div>
+          <div class="h-3 w-full overflow-hidden rounded-full bg-slate-200">
+            <div id="tempBar" class="temp-fill h-full w-0 rounded-full"></div>
+          </div>
+          <div class="mt-1.5 flex justify-between text-[10px] text-slate-400">
+            <span>冷静</span><span>温和</span><span>火爆</span>
+          </div>
+          <div id="tempDims" class="mt-3 space-y-1.5"></div>
+        </div>
+
+        <div class="rounded-2xl bg-slate-50/80 p-4">
+          <h3 class="mb-3 flex items-center gap-1.5 text-[13px] font-bold text-slate-700"><span>📊</span> 立场光谱</h3>
+          <div class="flex h-3.5 w-full overflow-hidden rounded-full bg-slate-200">
+            <div id="spectrumPro" class="spectrum-seg h-full bg-pro" style="width:0%"></div>
+            <div id="spectrumNeutral" class="spectrum-seg h-full bg-slate-300" style="width:0%"></div>
+            <div id="spectrumCon" class="spectrum-seg h-full bg-con" style="width:0%"></div>
+          </div>
+          <div class="mt-2 flex items-center justify-between text-[10.5px]">
+            <span class="font-medium text-pro">🔴 正方 <b id="spectrumProNum">0</b></span>
+            <span class="font-medium text-slate-400">⚪ 中立 <b id="spectrumNeutralNum">0</b></span>
+            <span class="font-medium text-con">🔵 反方 <b id="spectrumConNum">0</b></span>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-slate-50/80 p-4">
+          <h3 class="mb-3 flex items-center gap-1.5 text-[13px] font-bold text-slate-700"><span>⚖️</span> 双方底牌</h3>
+          <div class="flex items-stretch gap-3">
+            <div class="flex-1 rounded-xl border border-red-100 bg-white p-3">
+              <div class="mb-2 flex items-center justify-between">
+                <span class="flex items-center gap-1 text-[12px] font-bold text-pro"><span class="h-2 w-2 rounded-full bg-pro"></span>正方</span>
+                <span id="proCount" class="text-[10px] font-semibold text-red-300">0</span>
+              </div>
+              <ul id="proList" class="space-y-1.5 text-[11.5px] leading-relaxed text-slate-600"></ul>
+            </div>
+            <div class="flex items-center text-slate-300">⚖️</div>
+            <div class="flex-1 rounded-xl border border-blue-100 bg-white p-3">
+              <div class="mb-2 flex items-center justify-between">
+                <span class="flex items-center gap-1 text-[12px] font-bold text-con"><span class="h-2 w-2 rounded-full bg-con"></span>反方</span>
+                <span id="conCount" class="text-[10px] font-semibold text-blue-300">0</span>
+              </div>
+              <ul id="conList" class="space-y-1.5 text-[11.5px] leading-relaxed text-slate-600"></ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-slate-50/80 p-4">
+          <h3 class="mb-3 flex items-center gap-1.5 text-[13px] font-bold text-slate-700"><span>🧠</span> 逻辑解剖</h3>
+          <div id="fallacyCloud" class="mb-3 flex flex-wrap gap-2"></div>
+          <div id="fallacyList" class="space-y-2"></div>
+        </div>
+
+        <div id="biasCard" class="hidden rounded-2xl border border-amber-100 bg-amber-50/70 p-4">
+          <h3 class="mb-1.5 flex items-center gap-1.5 text-[13px] font-bold text-amber-700"><span>🪞</span> 偏见体检</h3>
+          <p id="biasTitle" class="text-[12.5px] font-semibold text-slate-700"></p>
+          <p id="biasDetail" class="mt-1 text-[11.5px] leading-relaxed text-slate-500"></p>
+        </div>
+
+        <div class="rounded-2xl border border-blue-100 bg-gradient-to-br from-zhihu-light/80 to-white p-4">
+          <h3 class="mb-2 flex items-center gap-1.5 text-[13px] font-bold text-zhihu"><span>🤔</span> 看山反问</h3>
+          <p id="reflectionText" class="text-[13px] leading-relaxed text-slate-600">—</p>
+        </div>
+
+        <div id="replyCard" class="hidden rounded-2xl bg-slate-50/80 p-4">
+          <div class="mb-2 flex items-center justify-between">
+            <h3 class="flex items-center gap-1.5 text-[13px] font-bold text-slate-700"><span>✍️</span> 一键理性回复</h3>
+            <button id="copyReplyBtn" class="rounded-full bg-zhihu px-2.5 py-1 text-[10.5px] font-semibold text-white shadow-sm transition hover:bg-zhihu-dark">复制</button>
+          </div>
+          <p id="replyText" class="text-[12px] leading-relaxed text-slate-600"></p>
+        </div>
+
+        <details class="rounded-2xl bg-slate-50/80 p-4">
+          <summary class="flex cursor-pointer items-center justify-between text-[13px] font-bold text-slate-700">
+            <span class="flex items-center gap-1.5"><span>📚</span> 证据来源 · 点开看原文摘录</span>
+            <span id="sourcesCount" class="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-400">0 条</span>
+          </summary>
+          <ul id="sourcesList" class="mt-3 space-y-2"></ul>
+        </details>
+
+        <button id="shareBtn" class="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-zhihu to-zhihu-dark py-3 text-[14px] font-bold text-white shadow-lg shadow-blue-200 transition hover:brightness-110 active:scale-[.99]">
+          <span>🖼️</span> 生成看山观察卡片
+        </button>
+      </div>
+    </div>
+
+    <div class="pointer-events-none absolute bottom-2 right-4 text-[10px] font-medium text-slate-300">
+      🦊 看山调解员Agent · 知乎
+    </div>
+  </section>
+
+  <section id="sourcePanel" class="relative flex h-[calc(100vh-6.5rem)] min-h-[620px] flex-col overflow-hidden rounded-3xl border border-blue-50 bg-white shadow-xl shadow-blue-100/50">
+    <div class="flex items-center justify-between border-b border-slate-100 px-4 py-4">
+      <h2 id="sourceTitle" class="flex items-center gap-2 text-[14px] font-bold text-slate-800"><span class="text-base">🔗</span> 原文预览</h2>
+      <button id="svClose" class="flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-600" title="清空">✕</button>
+    </div>
+
+    <div id="thinkWorkspacePanel" class="thin-scroll hidden flex-1 flex-col overflow-y-auto p-4">
+      <div class="mb-3 rounded-xl border border-pink-100 bg-pink-50/60 px-3 py-2 text-[11.5px] text-pink-600">
+        工作区 · 屏幕输出（文件内容、命令结果、agent 操作日志）
+      </div>
+      <div id="thinkWorkspaceList" class="space-y-2 text-[12px] text-slate-600"></div>
+    </div>
+
+    <div id="sourceEmpty" class="flex flex-1 flex-col items-center justify-center px-6 text-center">
+      <div class="mb-3 text-4xl">📄</div>
+      <p class="text-[13px] font-semibold text-slate-500">点击报告里的证据或来源</p>
+      <p class="mt-1 text-[11px] leading-relaxed text-slate-400">原文会在这里打开，方便你对照看山有没有乱说</p>
+    </div>
+
+    <div id="sourceViewer" class="thin-scroll hidden flex-1 overflow-y-auto p-4">
+      <h3 id="svTitle" class="text-[14px] font-bold leading-relaxed text-slate-800">原文</h3>
+      <p id="svMeta" class="mt-1 text-[10.5px] text-slate-400"></p>
+      <p id="svText" class="mt-3 whitespace-pre-wrap text-[12.5px] leading-relaxed text-slate-600"></p>
+      <a id="svLink" href="#" target="_blank" rel="noopener"
+        class="mt-4 inline-flex items-center gap-1 rounded-full bg-zhihu px-3 py-1.5 text-[11px] font-semibold text-white shadow-sm transition hover:bg-zhihu-dark">
+        打开知乎原文 ↗
+      </a>
+    </div>
+  </section>
+</main>
+
+<div id="loginModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm">
+  <div class="modal-card w-[360px] rounded-3xl bg-white p-6 shadow-2xl">
+    <div class="mb-4 flex items-center gap-3">
+      <img src="kanshanlogo.webp" alt="看山" class="h-11 w-11 rounded-2xl object-cover" />
+      <div>
+        <h3 class="text-[15px] font-bold text-slate-800">知乎登录</h3>
+        <p id="oauthHint" class="text-[11px] text-slate-400">授权后看山会记住你聊过的话题</p>
+      </div>
+    </div>
+    <button id="zhihuOAuthBtn" class="flex w-full items-center justify-center gap-2 rounded-xl bg-zhihu py-2.5 text-[13px] font-semibold text-white shadow-md shadow-blue-200 transition hover:bg-zhihu-dark">
+      <span class="text-base">🛡️</span> 使用知乎账号授权登录
+    </button>
+    <div class="my-4 flex items-center gap-2 text-[10px] text-slate-300">
+      <span class="h-px flex-1 bg-slate-100"></span><span>或体验登录</span><span class="h-px flex-1 bg-slate-100"></span>
+    </div>
+    <label class="mb-1.5 block text-[12px] font-medium text-slate-500">你的昵称</label>
+    <input id="loginInput" maxlength="20" placeholder="例如：湾区一条鱼"
+      class="mb-5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] outline-none transition focus:border-zhihu focus:bg-white focus:ring-2 focus:ring-blue-100" />
+    <div class="flex gap-2">
+      <button id="loginCancel" class="flex-1 rounded-xl border border-slate-200 py-2.5 text-[13px] font-semibold text-slate-500 transition hover:bg-slate-50">取消</button>
+      <button id="loginConfirm" class="flex-1 rounded-xl bg-zhihu py-2.5 text-[13px] font-semibold text-white shadow-md shadow-blue-200 transition hover:bg-zhihu-dark">进入工作台</button>
+    </div>
+  </div>
+</div>
+
+<div id="historyModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm">
+  <div class="modal-card flex max-h-[78vh] w-[460px] flex-col rounded-3xl bg-white p-6 shadow-2xl">
+    <div class="mb-4 flex items-center justify-between">
+      <h3 class="flex items-center gap-2 text-[15px] font-bold text-slate-800"><span>🕘</span> 历史与记忆</h3>
+      <button id="historyClose" class="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-600">✕</button>
+    </div>
+    <div id="memorySummary" class="mb-3 rounded-2xl bg-violet-50 px-3 py-2 text-[11.5px] leading-relaxed text-violet-600">看山还没有关于你的记忆</div>
+    <div class="mb-1 flex items-center justify-between">
+      <p class="text-[11px] font-semibold text-slate-400">🧠 看山记得的对话</p>
+      <button id="clearMemory" class="text-[10px] text-slate-300 transition hover:text-red-400">清空记忆</button>
+    </div>
+    <div id="memoryTurns" class="thin-scroll mb-3 max-h-[24vh] space-y-2 overflow-y-auto"></div>
+    <p class="mb-1 text-[11px] font-semibold text-slate-400">📋 调解记录</p>
+    <div id="historyList" class="thin-scroll flex-1 space-y-2 overflow-y-auto"></div>
+    <p id="historyEmpty" class="py-6 text-center text-[12px] text-slate-400">还没有调解记录，先去左边聊一个吧</p>
+  </div>
+</div>
+
+<div id="capabilityModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm">
+  <div class="modal-card flex max-h-[84vh] w-[780px] flex-col rounded-3xl bg-white p-6 shadow-2xl">
+    <div class="mb-4 flex items-center justify-between">
+      <div>
+        <h3 class="flex items-center gap-2 text-[16px] font-bold text-slate-800"><span>⚙️</span> Agent 能力中心</h3>
+        <p class="mt-1 text-[11px] text-slate-400">Skill 编排 · RAG 知识库 · MCP 工具协议 · 用户记忆</p>
+      </div>
+      <button id="capabilityClose" class="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-600">✕</button>
+    </div>
+    <div class="mb-4 grid grid-cols-3 gap-2">
+      <div class="rounded-2xl bg-blue-50 px-3 py-2.5">
+        <p class="text-[10px] font-semibold text-blue-400">SKILLS</p>
+        <p id="capSkillCount" class="mt-1 text-xl font-extrabold text-zhihu">--</p>
+      </div>
+      <div class="rounded-2xl bg-violet-50 px-3 py-2.5">
+        <p class="text-[10px] font-semibold text-violet-400">RAG 文档</p>
+        <p id="capRagCount" class="mt-1 text-xl font-extrabold text-violet-600">--</p>
+      </div>
+      <div class="rounded-2xl bg-emerald-50 px-3 py-2.5">
+        <p class="text-[10px] font-semibold text-emerald-400">MCP TOOLS</p>
+        <p id="capMcpCount" class="mt-1 text-xl font-extrabold text-emerald-600">--</p>
+      </div>
+    </div>
+    <div class="mb-3 flex gap-1 rounded-xl bg-slate-50 p-1">
+      <button data-cap-tab="skills" class="cap-tab flex-1 rounded-lg bg-white py-2 text-[12px] font-semibold text-zhihu shadow-sm">Skills</button>
+      <button data-cap-tab="rag" class="cap-tab flex-1 rounded-lg py-2 text-[12px] font-semibold text-slate-400">RAG 检索</button>
+      <button data-cap-tab="mcp" class="cap-tab flex-1 rounded-lg py-2 text-[12px] font-semibold text-slate-400">MCP</button>
+    </div>
+    <div class="thin-scroll min-h-[280px] flex-1 overflow-y-auto pr-1">
+      <div id="capSkillsPanel" class="space-y-2">
+        <p class="text-[11px] text-slate-400">加载中…</p>
+      </div>
+      <div id="capRagPanel" class="hidden">
+        <div class="mb-3 flex gap-2">
+          <input id="capRagInput" placeholder="检索调解知识，例如：怎么给情绪降温"
+            class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[12.5px] outline-none transition focus:border-zhihu focus:bg-white focus:ring-2 focus:ring-blue-100" />
+          <button id="capRagSearchBtn" class="rounded-xl bg-zhihu px-4 py-2 text-[12px] font-semibold text-white shadow-sm transition hover:bg-zhihu-dark">检索</button>
+        </div>
+        <div id="capRagResults" class="space-y-2">
+          <p class="rounded-xl bg-slate-50 px-3 py-6 text-center text-[11px] text-slate-400">输入问题，检索内部调解知识库</p>
+        </div>
+      </div>
+      <div id="capMcpPanel" class="hidden space-y-3">
+        <div class="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-3">
+          <p class="text-[11px] font-semibold text-emerald-700">JSON-RPC 端点</p>
+          <code class="mt-1 block rounded-lg bg-white px-2 py-1.5 text-[11px] text-slate-600">POST /api/mcp · MCP 2024-11-05</code>
+          <p class="mt-1 text-[10px] text-emerald-500">也提供 stdio 服务：python -m backend.mcp_stdio_server</p>
+        </div>
+        <div>
+          <p class="mb-2 text-[11px] font-semibold text-slate-400">已暴露工具</p>
+          <div id="capMcpTools" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

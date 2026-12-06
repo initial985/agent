@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>物联网期末考试 · 实验拓扑图</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; }
+  .nt { font-size: 14px; font-weight: 700; fill: #0f2a52; }
+  .ns { font-size: 11px; fill: #475569; }
+  .el { font-size: 11px; fill: #334155; paint-order: stroke; stroke: #ffffff; stroke-width: 3px; }
+  .gt { font-size: 13px; font-weight: 700; fill: #1d4ed8; }
+</style>
+</head>
+<body class="bg-slate-100 min-h-screen">
+<div class="max-w-[1600px] mx-auto p-6">
+  <div class="bg-white rounded-xl shadow p-5 mb-4 border border-blue-100">
+    <h1 class="text-xl font-bold text-blue-900">物联网期末考试 · 实验拓扑图（搭建对照用）</h1>
+    <p class="text-sm text-slate-500 mt-1">所有 yourname 替换为你的姓名全拼 ｜ 实线蓝=直通线，棕=同轴电缆，灰虚线=WiFi，绿虚线=蓝牙，紫=IoT 自定义线</p>
+  </div>
+  <div class="bg-white rounded-xl shadow border border-blue-100 p-2 overflow-auto">
+    <svg id="topo" width="1560" height="1180" viewBox="0 0 1560 1180"></svg>
+  </div>
+</div>
+<script>
+const svg = document.getElementById('topo');
+const NS = 'http://www.w3.org/2000/svg';
+const nodes = [
+  {id:'phone', x:40, y:70, w:150, h:64, t:'智能手机0', s:['SMARTPHONE-PT · 3G/4G'], c:'#eff6ff', b:'#3b82f6'},
+  {id:'tower', x:240, y:70, w:150, h:64, t:'发射塔0', s:['Cell Tower · ct'], c:'#eff6ff', b:'#3b82f6'},
+  {id:'cos', x:440, y:70, w:200, h:64, t:'中心办公室服务器0', s:['BackBone: DHCP', 'Cell Tower: 172.16.1.1/24'], c:'#e0e7ff', b:'#4f46e5'},
+  {id:'rtr', x:700, y:70, w:160, h:64, t:'路由器0', s:['Cisco 2911'], c:'#dbeafe', b:'#1d4ed8'},
+  {id:'cloud', x:920, y:70, w:130, h:64, t:'云0', s:['Cloud-PT'], c:'#f1f5f9', b:'#64748b'},
+  {id:'modem', x:1100, y:70, w:190, h:64, t:'电缆调制解调器0', s:['Cable-Modem-PT'], c:'#eff6ff', b:'#3b82f6'},
+  {id:'srv', x:700, y:220, w:160, h:70, t:'服务器0', s:['IoT Server', '10.0.0.10 · 网关 10.0.0.1'], c:'#e0e7ff', b:'#4f46e5'},
+  {id:'gw', x:1100, y:330, w:190, h:86, t:'yourname-家庭网关', s:['DLC100 · LAN 192.168.1.1/24', 'SSID: yourname-wifi', 'WPA2-PSK · AES · 12345678'], c:'#dbeafe', b:'#1d4ed8'},
+  {id:'door1', x:60, y:400, w:140, h:70, t:'门1', s:['Door'], c:'#f0f9ff', b:'#0ea5e9'},
+  {id:'door2', x:230, y:400, w:140, h:70, t:'门2', s:['Door'], c:'#f0f9ff', b:'#0ea5e9'},
+  {id:'rfid', x:400, y:400, w:140, h:70, t:'读卡器', s:['RFID Reader', 'Card1 / Card2'], c:'#f0f9ff', b:'#0ea5e9'},
+  {id:'siren', x:570, y:400, w:140, h:70, t:'报警器', s:['Siren'], c:'#f0f9ff', b:'#0ea5e9'},
+  {id:'cam', x:740, y:400, w:140, h:70, t:'摄像头', s:['Webcam'], c:'#f0f9ff', b:'#0ea5e9'},
+  {id:'trip', x:910, y:400, w:140, h:70, t:'激光传感器', s:['Trip Sensor'], c:'#f0f9ff', b:'#0ea5e9'},
+  {id:'win', x:60, y:560, w:140, h:70, t:'窗', s:['Window'], c:'#f0f9ff', b:'#0ea5e9'},
+  {id:'co', x:230, y:560, w:140, h:70, t:'CO探测器', s:['CO Detector'], c:'#f0f9ff', b:'#0ea5e9'},
+  {id:'fan', x:400, y:560, w:140, h:70, t:'排风扇', s:['Blower'], c:'#f0f9ff', b:'#0ea5e9'},
+  {id:'laptop', x:570, y:560, w:140, h:70, t:'笔记本电脑0', s:['WPC300N 无线网卡'], c:'#ecfdf5', b:'#10b981'},
+  {id:'music', x:740, y:560, w:140, h:70, t:'音乐播放器', s:['Music Player'], c:'#f0f9ff', b:'#0ea5e9'},
+  {id:'spk', x:910, y:560, w:140, h:70, t:'蓝牙音响', s:['Home Speaker'], c:'#f0f9ff', b:'#0ea5e9'},
+  {id:'fire', x:70, y:850, w:120, h:60, t:'Thing(火源)', s:['物联网18'], c:'#fef2f2', b:'#ef4444'},
+  {id:'fmon', x:240, y:850, w:140, h:60, t:'火源监控器', s:['Fire Monitor'], c:'#fff7ed', b:'#f97316'},
+  {id:'mcu', x:240, y:960, w:140, h:60, t:'微控制器0', s:['MCU-PT · main.py'], c:'#fff7ed', b:'#f97316'},
+  {id:'spr', x:400, y:960, w:110, h:60, t:'灭火器', s:['Fire Sprinkler'], c:'#fff7ed', b:'#f97316'},
+  {id:'solar', x:590, y:880, w:140, h:70, t:'太阳能板', s:['Solar Panel'], c:'#fefce8', b:'#eab308'},
+  {id:'bat', x:780, y:880, w:110, h:70, t:'电池', s:['Battery'], c:'#fefce8', b:'#eab308'},
+  {id:'led', x:920, y:880, w:80, h:70, t:'LED', s:['灯'], c:'#fefce8', b:'#eab308'},
+  {id:'sbc', x:1090, y:880, w:180, h:80, t:'yourname-单板机1', s:['SBC-PT · WiFi DHCP', '例: 192.168.1.100 · 端口80'], c:'#f5f3ff', b:'#8b5cf6'},
+  {id:'rgb', x:1350, y:880, w:140, h:80, t:'七彩灯', s:['RGB LED', 'A0 · A1 · A2'], c:'#f5f3ff', b:'#8b5cf6'}
+];
+const links = [
+  {a:'phone', b:'tower', as:'right', bs:'left', type:'wifi', m:'3G/4G · ct'},
+  {a:'tower', b:'cos', as:'right', bs:'left', type:'coax', la:'Coax0', lb:'Coax0/0'},
+  {a:'cos', b:'rtr', as:'right', bs:'left', type:'wire', la:'Fa0/0', lb:'Gig0/0', m:'209.165.201.225/27'},
+  {a:'rtr', b:'cloud', as:'right', bs:'left', type:'wire', la:'Gig0/2', lb:'Eth6', m:'209.165.200.225/27'},
+  {a:'cloud', b:'modem', as:'right', bs:'left', type:'coax', m:'Coax7'},
+  {a:'modem', b:'gw', as:'bottom', bs:'top', type:'wire', la:'0/0', lb:'Internet', m:'DHCP'},
+  {a:'rtr', b:'srv', as:'bottom', bs:'top', type:'wire', la:'Gig0/1', lb:'Fa0', m:'10.0.0.1 ↔ 10.0.0.10'},
+  {a:'gw', b:null, as:'left', to:[1040,373], type:'wifi', m:'WiFi'},
+  {a:'music', b:'spk', as:'right', bs:'left', type:'bt', m:'蓝牙'},
+  {a:'fire', b:'fmon', as:'right', bs:'left', type:'wifi', m:'火焰感应'},
+  {a:'fmon', b:'mcu', as:'bottom', bs:'top', type:'iot', la:'D0', lb:'D0'},
+  {a:'mcu', b:'spr', as:'right', bs:'left', type:'iot', la:'D1', lb:'D0'},
+  {a:'solar', b:'bat', as:'right', bs:'left', type:'iot', la:'D0', lb:'D0'},
+  {a:'bat', b:'led', as:'right', bs:'left', type:'iot', la:'D1', lb:'D0'},
+  {a:'sbc', b:'rgb', as:'right', bs:'left', type:'iot', la:'D0 D1 D2', lb:'A0 A1 A2'},
+  {a:'sbc', b:'gw', as:'top', bs:'bottom', type:'wifi', m:'WiFi'}
+];
+const colors = {wire:'#2563eb', coax:'#b45309', wifi:'#94a3b8', bt:'#16a34a', iot:'#7c3aed'};
+const dash = {wire:'', coax:'', wifi:'6 5', bt:'6 5', iot:''};
+const byId = {};
+nodes.forEach(n => byId[n.id] = n);
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  (parent || svg).appendChild(e);
+  return e;
+}
+function text(x, y, str, cls, anchor, parent) {
+  const t = el('text', {x:x, y:y, 'class':cls, 'text-anchor':anchor || 'middle'}, parent);
+  t.textContent = str;
+  return t;
+}
+function group(x, y, w, h, title) {
+  el('rect', {x:x, y:y, width:w, height:h, rx:12, fill:'#f8fbff', stroke:'#93c5fd', 'stroke-width':1.5, 'stroke-dasharray':'8 5'});
+  text(x + 14, y + 26, title, 'gt', 'start');
+}
+function anchor(n, side) {
+  if (side === 'left') return [n.x, n.y + n.h / 2];
+  if (side === 'right') return [n.x + n.w, n.y + n.h / 2];
+  if (side === 'top') return [n.x + n.w / 2, n.y];
+  return [n.x + n.w / 2, n.y + n.h];
+}
+group(40, 330, 1000, 400, '家庭无线区 · 全部设备 WiFi 接入家庭网关，并注册到 IoT Server 10.0.0.10（用户名 yourname）');
+group(40, 770, 480, 330, '火灾监测与喷淋（MCU Python 控制）');
+group(560, 770, 460, 330, '太阳能发电（无需代码，LED 亮即得分）');
+group(1060, 770, 460, 330, '单板机 + 七彩灯（HTTP 网页控制）');
+links.forEach(l => {
+  const na = byId[l.a];
+  const p1 = anchor(na, l.as);
+  const p2 = l.b ? anchor(byId[l.b], l.bs) : l.to;
+  el('line', {x1:p1[0], y1:p1[1], x2:p2[0], y2:p2[1], stroke:colors[l.type], 'stroke-width':2, 'stroke-dasharray':dash[l.type]});
+  if (l.la) text(p1[0] + (p2[0]-p1[0])*0.16, p1[1] + (p2[1]-p1[1])*0.16 - 8, l.la, 'el');
+  if (l.lb) text(p1[0] + (p2[0]-p1[0])*0.84, p1[1] + (p2[1]-p1[1])*0.84 - 8, l.lb, 'el');
+  if (l.m) text((p1[0]+p2[0])/2, (p1[1]+p2[1])/2 + 16, l.m, 'el');
+});
+nodes.forEach(n => {
+  const g = el('g', {});
+  el('rect', {x:n.x, y:n.y, width:n.w, height:n.h, rx:9, fill:n.c, stroke:n.b, 'stroke-width':2}, g);
+  text(n.x + n.w/2, n.y + 22, n.t, 'nt', 'middle', g);
+  n.s.forEach((s, i) => text(n.x + n.w/2, n.y + 40 + i*14, s, 'ns', 'middle', g));
+});
+const legend = [['直通线','wire'],['同轴电缆','coax'],['WiFi 无线','wifi'],['蓝牙','bt'],['IoT 自定义线','iot']];
+legend.forEach((it, i) => {
+  const x = 60 + i * 180;
+  el('line', {x1:x, y1:1145, x2:x+40, y2:1145, stroke:colors[it[1]], 'stroke-width':2.5, 'stroke-dasharray':dash[it[1]]});
+  text(x + 50, 1149, it[0], 'ns', 'start');
+});
+text(60, 46, '有线骨干：智能手机0 → 发射塔0 → 中心办公室服务器0 → 路由器0 → 云0 → 电缆调制解调器0 → 家庭网关', 'gt', 'start');
+</script>
+</body>
+</html>

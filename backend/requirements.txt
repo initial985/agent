@@ -1,0 +1,13 @@
+# 后端依赖
+fastapi>=0.110
+uvicorn[standard]>=0.27
+langgraph>=0.2
+pydantic>=2.5
+openai>=1.40
+python-dotenv>=1.0
+requests>=2.31
+
+# Phase 2+ 依赖（对应阶段启用时取消注释）
+# fastembed>=0.3
+# rank-bm25>=0.2
+# langgraph-checkpoint-sqlite>=2.0
