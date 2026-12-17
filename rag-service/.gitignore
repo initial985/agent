@@ -1,0 +1,6 @@
+.env
+data/qdrant/
+docs/eval-report.*
+__pycache__/
+*.pyc
+.venv/

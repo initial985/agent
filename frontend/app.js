@@ -102,6 +102,7 @@
   const evidencePanel = $("evidencePanel");
 
   const DEFAULT_EMPTY_TEXT = "看山正在等一个值得聊聊的话题";
+  let sakuraCtl = null;
 
   function scrollToBottom() {
     chatList.scrollTop = chatList.scrollHeight;
@@ -201,16 +202,17 @@
     document.body.classList.add("mode-swapping");
     setTimeout(() => document.body.classList.remove("mode-swapping"), 360);
     const rt = $("reportTitle");
-    if (rt) rt.textContent = think ? "推理 · 工具轨迹" : "看山观察报告";
+    if (rt) rt.textContent = think ? "产物 · 具体内容" : "看山观察报告";
     const st = $("sourceTitle");
     if (st) {
       st.innerHTML = think
-        ? '<span class="text-base">🩷</span> 工作区 · 屏幕输出'
+        ? '<span class="text-base">📁</span> 结构目录'
         : '<span class="text-base">🔗</span> 原文预览';
     }
     const ct = $("chatTitle");
     if (ct) ct.textContent = think ? "看山 · 思考模式" : "刘看山";
     renderThinkHistory();
+    if (think) loadWorkspaceTree();
   }
 
   function thinkScroll() {
@@ -257,11 +259,245 @@
     thinkHistory.forEach((m) => appendThinkBubble(m.role, m.content));
   }
 
+  // ===== 思考模式：中栏产物查看器 + 右栏结构目录 =====
+  const artifactStore = [];
+  let artifactSeq = 0;
+
+  function addArtifact(title, builder) {
+    const tabs = $("artifactTabs");
+    const body = $("artifactBody");
+    const empty = $("artifactEmpty");
+    if (!tabs || !body) return;
+    const id = "art" + ++artifactSeq;
+    artifactStore.push({ id, title, builder });
+    const btn = document.createElement("button");
+    btn.dataset.artId = id;
+    btn.className = "artifact-tab max-w-[180px] truncate rounded-full border border-pink-100 bg-white px-2.5 py-1 text-[11px] text-slate-600";
+    btn.textContent = title;
+    btn.title = title;
+    btn.addEventListener("click", () => activateArtifact(id));
+    tabs.appendChild(btn);
+    if (empty) empty.classList.add("hidden");
+    activateArtifact(id);
+  }
+
+  function activateArtifact(id) {
+    const tabs = $("artifactTabs");
+    const body = $("artifactBody");
+    const empty = $("artifactEmpty");
+    const frame = $("artifactFrame");
+    const item = artifactStore.find((a) => a.id === id);
+    if (!item || !body) return;
+    if (tabs) {
+      tabs.querySelectorAll(".artifact-tab").forEach((b) => {
+        const on = b.dataset.artId === id;
+        b.className =
+          "artifact-tab max-w-[180px] truncate rounded-full border px-2.5 py-1 text-[11px] " +
+          (on ? "border-pink-300 bg-pink-100 font-semibold text-pink-600" : "border-pink-100 bg-white text-slate-600");
+      });
+    }
+    if (frame) {
+      frame.classList.add("hidden");
+      frame.src = "about:blank";
+    }
+    if (empty) empty.classList.add("hidden");
+    body.innerHTML = "";
+    body.classList.remove("hidden");
+    item.builder(body);
+  }
+
+  function openArtifactUrl(url) {
+    if (!url) return;
+    const body = $("artifactBody");
+    const empty = $("artifactEmpty");
+    const frame = $("artifactFrame");
+    if (empty) empty.classList.add("hidden");
+    if (body) body.classList.add("hidden");
+    if (frame) {
+      frame.classList.remove("hidden");
+      frame.src = url;
+    }
+  }
+
+  function renderArtifact(payload) {
+    const name = payload.name || "tool";
+    const data = payload.data || {};
+    const ptitle = payload.title || name;
+    if (name === "web_search") {
+      const results = data.results || [];
+      addArtifact("🔎 检索 · " + String(data.query || "").slice(0, 12), (body) => {
+        const head = document.createElement("p");
+        head.className = "text-[11px] text-slate-400";
+        head.textContent = "通道 " + (data.provider || "-") + " · 命中 " + results.length + " 条";
+        body.appendChild(head);
+        results.forEach((r) => {
+          const card = document.createElement("div");
+          card.className = "rounded-xl border border-slate-100 bg-white p-2.5 shadow-sm";
+          const link = document.createElement("button");
+          link.className = "text-left text-[12px] font-semibold text-zhihu hover:underline";
+          link.textContent = r.title || r.url || "（无标题）";
+          link.addEventListener("click", () => openArtifactUrl(r.url));
+          const u = document.createElement("p");
+          u.className = "mt-0.5 truncate text-[10.5px] text-slate-400";
+          u.textContent = r.url || "";
+          const sn = document.createElement("p");
+          sn.className = "mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-500";
+          sn.textContent = r.snippet || "";
+          card.appendChild(link);
+          card.appendChild(u);
+          card.appendChild(sn);
+          body.appendChild(card);
+        });
+        if (!results.length) {
+          const p = document.createElement("p");
+          p.className = "text-[11.5px] text-slate-400";
+          p.textContent = "本次未检到结果（可能触发反爬或网络受限，可配置搜索 API key）。";
+          body.appendChild(p);
+        }
+      });
+    } else if (name === "web_fetch") {
+      addArtifact("🌐 网页 · " + String(data.title || "").slice(0, 12), (body) => {
+        const t = document.createElement("h4");
+        t.className = "text-[13px] font-bold text-slate-800";
+        t.textContent = data.title || data.url || "网页";
+        const meta = document.createElement("p");
+        meta.className = "text-[10.5px] text-slate-400";
+        meta.textContent = String(data.url || "") + (data.truncated ? " · 已截断" : "");
+        const open = document.createElement("button");
+        open.className = "mt-1 inline-flex items-center gap-1 rounded-full bg-zhihu px-2.5 py-1 text-[10.5px] font-semibold text-white";
+        open.textContent = "在页内打开原文 ↗";
+        open.addEventListener("click", () => openArtifactUrl(data.url));
+        const pre = document.createElement("pre");
+        pre.className =
+          "thin-scroll mt-2 max-h-[55vh] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-slate-50 p-3 text-[11.5px] leading-relaxed text-slate-700";
+        pre.textContent = data.content || "（无正文）";
+        body.appendChild(t);
+        body.appendChild(meta);
+        body.appendChild(open);
+        body.appendChild(pre);
+      });
+    } else {
+      addArtifact("🛠 " + ptitle, (body) => {
+        const pre = document.createElement("pre");
+        pre.className =
+          "thin-scroll max-h-[60vh] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-slate-50 p-3 text-[11.5px] text-slate-700";
+        pre.textContent =
+          data && Object.keys(data).length ? JSON.stringify(data, null, 2) : payload.summary || "（无数据）";
+        body.appendChild(pre);
+      });
+    }
+  }
+
+  async function loadWorkspaceTree() {
+    const list = $("workspaceTreeList");
+    if (!list) return;
+    list.innerHTML = '<p class="px-2 py-4 text-center text-[11px] text-slate-400">加载目录…</p>';
+    try {
+      const res = await fetch("/api/workspace/tree?path=.&depth=2");
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || res.status);
+      list.innerHTML = "";
+      list.appendChild(renderTreeNode(data, 0));
+    } catch (e) {
+      list.innerHTML =
+        '<p class="px-2 py-4 text-center text-[11px] text-red-400">目录加载失败：' +
+        (e && e.message ? e.message : e) +
+        "</p>";
+    }
+  }
+
+  function renderTreeNode(node, depth) {
+    const box = document.createElement("div");
+    if (node.type === "file") {
+      const btn = document.createElement("button");
+      btn.className = "flex w-full items-center gap-1 rounded px-1.5 py-0.5 text-left hover:bg-pink-50";
+      btn.style.paddingLeft = depth * 12 + 6 + "px";
+      btn.textContent = "📄 " + node.name;
+      btn.addEventListener("click", () => openWorkspaceFile(node.path, node.name));
+      box.appendChild(btn);
+      return box;
+    }
+    const row = document.createElement("button");
+    row.className = "flex w-full items-center gap-1 rounded px-1.5 py-0.5 text-left font-semibold text-slate-700 hover:bg-pink-50";
+    row.style.paddingLeft = depth * 12 + 2 + "px";
+    row.textContent = "📁 " + node.name;
+    const childBox = document.createElement("div");
+    childBox.className = "hidden";
+    (node.children || []).forEach((ch) => childBox.appendChild(renderTreeNode(ch, depth + 1)));
+    row.addEventListener("click", () => {
+      childBox.classList.toggle("hidden");
+      row.textContent = (childBox.classList.contains("hidden") ? "📁 " : "📂 ") + node.name;
+    });
+    box.appendChild(row);
+    box.appendChild(childBox);
+    return box;
+  }
+
+  async function openWorkspaceFile(path, name) {
+    try {
+      const res = await fetch("/api/workspace/file?path=" + encodeURIComponent(path));
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || res.status);
+      addArtifact("📄 " + String(name || path).slice(0, 16), (body) => {
+        const meta = document.createElement("p");
+        meta.className = "text-[10.5px] text-slate-400";
+        meta.textContent = (data.path || path) + (data.truncated ? " · 已截断" : "");
+        const pre = document.createElement("pre");
+        pre.className =
+          "thin-scroll max-h-[60vh] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-slate-50 p-3 text-[11.5px] leading-relaxed text-slate-700";
+        pre.textContent = data.content || "（空文件）";
+        body.appendChild(meta);
+        body.appendChild(pre);
+      });
+    } catch (e) {
+      alert("打开文件失败：" + (e && e.message ? e.message : e));
+    }
+  }
+
   function appendThinkAssistant() {
     const node = appendThinkBubble("assistant", "…");
+    const wrap = node.wrap;
     const bubble = node.bubble;
+    // 思考过程折叠区（默认收起，工具轨迹不再逐条刷屏对话）
+    const proc = document.createElement("details");
+    proc.className = "think-process mb-1.5 rounded-xl border border-pink-100 bg-pink-50/50 px-2.5 py-1.5 text-[11px] text-pink-600";
+    const sum = document.createElement("summary");
+    sum.className = "flex cursor-pointer select-none items-center gap-1.5 font-semibold";
+    const sumLabel = document.createElement("span");
+    sumLabel.textContent = "🧠 思考过程";
+    const sumStage = document.createElement("span");
+    sumStage.className = "sum-stage truncate font-normal text-pink-400";
+    const sumCount = document.createElement("span");
+    sumCount.className = "ml-auto shrink-0 rounded-full bg-white/70 px-1.5 text-[10px] font-semibold text-pink-400";
+    sumCount.textContent = "0 步";
+    sum.appendChild(sumLabel);
+    sum.appendChild(sumStage);
+    sum.appendChild(sumCount);
+    proc.appendChild(sum);
+    const steps = document.createElement("div");
+    steps.className = "mt-1.5 space-y-1 border-t border-pink-100/70 pt-1.5";
+    proc.appendChild(steps);
+    // 把 [过程折叠 + 正文] 竖排进头像右侧的列容器
+    const col = document.createElement("div");
+    col.className = "flex min-w-0 flex-1 flex-col";
+    wrap.removeChild(bubble);
+    col.appendChild(proc);
+    col.appendChild(bubble);
+    wrap.appendChild(col);
+
     let started = false;
+    let stepCount = 0;
     return {
+      addTrace(text, kind) {
+        const line = document.createElement("div");
+        line.className =
+          "leading-relaxed " +
+          (kind === "error" ? "text-red-500" : kind === "pending" ? "text-amber-600" : "text-pink-500");
+        line.textContent = text;
+        steps.appendChild(line);
+        stepCount += 1;
+        sumCount.textContent = stepCount + " 步";
+      },
       appendToken(text) {
         if (!started) {
           started = true;
@@ -272,7 +508,8 @@
         thinkScroll();
       },
       setStage(text) {
-        if (!started) bubble.textContent = text || "看山正在思考…";
+        sumStage.textContent = text || "";
+        if (!started && !bubble.textContent.trim()) bubble.textContent = "看山正在思考…";
       },
       error(message) {
         started = true;
@@ -384,7 +621,21 @@
     box.appendChild(title);
     box.appendChild(desc);
     box.appendChild(actions);
-    addTrace("pending", box);
+    // 审批卡直接显示在对话区（可见，不折叠），避免被折叠的过程区遮住
+    box.className = "max-w-[85%] rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[12px] text-amber-700 shadow-sm";
+    const wrap = document.createElement("div");
+    wrap.className = "msg flex gap-2";
+    const avatar = document.createElement("img");
+    avatar.src = "kanshan.webp";
+    avatar.alt = "看山";
+    avatar.className = "mt-0.5 h-8 w-8 shrink-0 rounded-full object-cover";
+    wrap.appendChild(avatar);
+    wrap.appendChild(box);
+    const clist = $("thinkChatList");
+    if (clist) {
+      clist.appendChild(wrap);
+      thinkScroll();
+    }
   }
 
   function handleThinkEvent(chunk, view) {
@@ -402,26 +653,24 @@
       return;
     }
     if (event === "intent") {
-      addTraceLine(
+      view.addTrace(
         "🎯 意图：" + (payload.intent || "") + " · 风险 " + (payload.risk || "") +
           (payload.source ? " · " + payload.source : ""),
         "tool"
       );
     } else if (event === "session") {
       state.thinkSessionId = payload.session_id || state.thinkSessionId;
-      if (payload.status === "need_approval") addTraceLine("⏸ 已暂停，等待你的权限审核", "pending");
+      if (payload.status === "need_approval") view.addTrace("⏸ 已暂停，等待你的权限审核", "pending");
     } else if (event === "hook") {
-      addTraceLine("🪝 钩子 " + (payload.phase || "") + " · " + (payload.hook || ""), "tool");
+      view.addTrace("🪝 钩子 " + (payload.phase || "") + " · " + (payload.hook || ""), "tool");
     } else if (event === "stage") view.setStage(payload.text);
     else if (event === "token") view.appendToken(payload.text || "");
     else if (event === "tool") {
-      addTraceLine(
+      view.addTrace(
         "🔧 " + (payload.title || payload.name) + " · " + (payload.summary || ""),
         payload.ok ? "tool" : "error"
       );
-      if (payload.data && Object.keys(payload.data).length) {
-        addWorkspace(payload.title || payload.name, JSON.stringify(payload.data, null, 2));
-      }
+      renderArtifact(payload);
     } else if (event === "approval") addApprovalCard(payload);
     else if (event === "error") view.error(payload.message);
     else if (event === "done") view.done();
@@ -505,10 +754,22 @@
   function resetThinkConversation() {
     thinkHistory = [];
     saveThinkHistory();
-    const tlist = $("thinkTraceList");
-    if (tlist) tlist.innerHTML = "";
-    const wlist = $("thinkWorkspaceList");
-    if (wlist) wlist.innerHTML = "";
+    artifactStore.length = 0;
+    artifactSeq = 0;
+    const tabs = $("artifactTabs");
+    if (tabs) tabs.innerHTML = "";
+    const body = $("artifactBody");
+    if (body) {
+      body.innerHTML = "";
+      body.classList.add("hidden");
+    }
+    const empty = $("artifactEmpty");
+    if (empty) empty.classList.remove("hidden");
+    const frame = $("artifactFrame");
+    if (frame) {
+      frame.classList.add("hidden");
+      frame.src = "about:blank";
+    }
     renderThinkHistory();
   }
 
@@ -522,6 +783,10 @@
     const loading = $("sakuraLoading");
     const bar = $("sakuraProgressBar");
     const progressText = $("sakuraProgressText");
+    const authUser = $("sakuraAuthUser");
+    const oauthBtn = $("sakuraOAuthBtn");
+    const oauthBtnText = $("sakuraOAuthBtnText");
+    const authStatus = $("sakuraAuthStatus");
     const ctx = canvas && canvas.getContext ? canvas.getContext("2d") : null;
     if (!ctx) return;
 
@@ -533,6 +798,8 @@
     let entering = false;
     let petals = [];
     let hoverPetal = null;
+    let currentAuthUser = null;
+    let oauthEnabled = null;
     const palette = ["255,183,197", "255,157,180", "255,205,215", "255,150,178", "255,196,206"];
 
     function rand(a, b) { return a + Math.random() * (b - a); }
@@ -704,6 +971,80 @@
       }, 3150);
     }
 
+    function setAuthStatus(text) {
+      if (authStatus) authStatus.textContent = text;
+    }
+
+    function paintAuth(user, enabled) {
+      if (user !== undefined) currentAuthUser = user;
+      if (typeof enabled === "boolean") oauthEnabled = enabled;
+      if (authUser) {
+        authUser.innerHTML = "";
+        if (currentAuthUser && currentAuthUser.nickname) {
+          const name = currentAuthUser.nickname;
+          if (currentAuthUser.avatar_url) {
+            const avatar = document.createElement("img");
+            avatar.src = currentAuthUser.avatar_url;
+            avatar.alt = name;
+            avatar.className = "sakura-auth-avatar";
+            authUser.appendChild(avatar);
+          } else {
+            const avatar = document.createElement("span");
+            avatar.className = "sakura-auth-avatar";
+            avatar.textContent = Array.from(name)[0] || "知";
+            authUser.appendChild(avatar);
+          }
+          const label = document.createElement("span");
+          label.className = "sakura-auth-name";
+          label.textContent = "你好，" + name;
+          authUser.appendChild(label);
+          const tag = document.createElement("span");
+          tag.className = "sakura-auth-tag";
+          tag.textContent = currentAuthUser.provider === "zhihu" ? "知乎" : "已登录";
+          authUser.appendChild(tag);
+          authUser.hidden = false;
+        } else {
+          authUser.hidden = true;
+        }
+      }
+      if (oauthBtn) oauthBtn.disabled = false;
+      if (oauthBtnText) {
+        oauthBtnText.textContent = currentAuthUser ? "切换知乎账号" : "知乎账号授权登录";
+      }
+      if (currentAuthUser) {
+        setAuthStatus("授权成功，看山会记住你聊过的话题");
+      } else if (oauthEnabled === false) {
+        setAuthStatus("知乎 OAuth 尚未配置，可先点落樱进入");
+      } else {
+        setAuthStatus("授权后，看山会记住你聊过的话题");
+      }
+    }
+
+    function setAuthPending(next) {
+      if (oauthBtn) oauthBtn.disabled = !!next;
+      if (oauthBtnText) {
+        oauthBtnText.textContent = next
+          ? "正在跳转知乎授权…"
+          : currentAuthUser
+            ? "切换知乎账号"
+            : "知乎账号授权登录";
+      }
+    }
+
+    function enterFromCenter() {
+      if (!loader.isConnected) return;
+      enterAgent(width / 2, height / 2, null);
+    }
+
+    if (oauthBtn) {
+      oauthBtn.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (entering) return;
+        startZhihuOAuth({ fromLoader: true });
+      });
+    }
+
     canvas.addEventListener("pointermove", (event) => {
       if (entering) return;
       hoverPetal = hitTest(event.clientX, event.clientY);
@@ -732,12 +1073,22 @@
     resize();
     resetPetals();
     raf = requestAnimationFrame(frame);
+
+    return {
+      updateAuth(user, options) {
+        const enabled = options && typeof options.oauthEnabled === "boolean" ? options.oauthEnabled : undefined;
+        paintAuth(user, enabled);
+      },
+      setPending: setAuthPending,
+      setNotice: setAuthStatus,
+      enter: enterFromCenter,
+    };
   }
 
   async function loadAuthConfig() {
     try {
       const res = await fetch("/api/auth/config");
-      if (!res.ok) return;
+      if (!res.ok) return state.authConfig;
       state.authConfig = await res.json();
       const hint = $("oauthHint");
       const btn = $("zhihuOAuthBtn");
@@ -748,9 +1099,13 @@
         hint.textContent = "后端未配置知乎 OAuth，可先用体验登录";
         btn.classList.add("opacity-80");
       }
+      if (sakuraCtl) {
+        sakuraCtl.updateAuth(undefined, { oauthEnabled: !!state.authConfig.oauth_enabled });
+      }
     } catch (e) {
       // 保持体验登录可用
     }
+    return state.authConfig;
   }
 
   function openLogin() {
@@ -761,10 +1116,18 @@
     setTimeout(() => $("loginInput").focus(), 50);
   }
 
-  async function startZhihuOAuth() {
+  async function startZhihuOAuth(options) {
+    const fromLoader = !!(options && options.fromLoader);
     await loadAuthConfig();
     if (state.authConfig && state.authConfig.oauth_enabled) {
-      window.location.href = "/api/auth/zhihu/login";
+      if (fromLoader && sakuraCtl) sakuraCtl.setPending(true);
+      setTimeout(() => {
+        window.location.href = "/api/auth/zhihu/login";
+      }, fromLoader ? 140 : 0);
+      return;
+    }
+    if (fromLoader && sakuraCtl) {
+      sakuraCtl.setNotice("知乎 OAuth 尚未配置，可先用落樱进入体验");
       return;
     }
     alert("知乎 OAuth 尚未配置。请在 .env 中填写 ZHIHU_OAUTH_CLIENT_ID 和 ZHIHU_OAUTH_CLIENT_SECRET。");
@@ -1922,6 +2285,81 @@
     }
   }
 
+  function ragEsc(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, (c) => (
+      { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+    ));
+  }
+
+  async function refreshRagDocs() {
+    const statsEl = $("ragDocStats");
+    const listEl = $("ragDocList");
+    try {
+      const [sres, dres] = await Promise.all([
+        fetch("/api/rag/stats"),
+        fetch("/api/rag/docs"),
+      ]);
+      if (sres.ok) {
+        const s = await sres.json();
+        if (statsEl) statsEl.textContent = `文档 ${s.documents || 0} · 文本块 ${s.chunks || 0}`;
+        const capCount = $("capRagCount");
+        if (capCount) capCount.textContent = s.documents || 0;
+      }
+      if (dres.ok && listEl) {
+        const d = await dres.json();
+        const items = d.items || [];
+        if (!items.length) {
+          listEl.innerHTML =
+            '<p class="rounded-lg bg-white px-2 py-3 text-center text-[10.5px] text-slate-400">还没有上传文档</p>';
+        } else {
+          listEl.innerHTML = items
+            .map((it) => (
+              '<div class="flex items-center gap-2 rounded-lg bg-white px-2 py-1.5">'
+              + `<span class="truncate text-[11px] font-medium text-slate-600">${ragEsc(it.title)}</span>`
+              + '<span class="ml-auto shrink-0 rounded-full bg-violet-50 px-2 py-0.5 text-[9px] font-semibold text-violet-400">'
+              + `${ragEsc(it.category || "文档")}</span></div>`
+            ))
+            .join("");
+        }
+      }
+    } catch (e) {
+      if (statsEl) statsEl.textContent = "统计获取失败";
+    }
+  }
+
+  async function uploadRagFile() {
+    const input = $("ragUploadInput");
+    const btn = $("ragUploadBtn");
+    const status = $("ragUploadStatus");
+    const file = input && input.files && input.files[0];
+    if (!file) {
+      if (status) status.textContent = "请先选择一个 PDF / Markdown / TXT 文件";
+      return;
+    }
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "上传中…";
+    }
+    if (status) status.textContent = `正在解析并入库：${file.name}`;
+    try {
+      const fd = new FormData();
+      fd.append("file", file, file.name);
+      const res = await fetch("/api/rag/ingest", { method: "POST", body: fd });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || data.error || `HTTP ${res.status}`);
+      if (status) status.textContent = `✅ 已入库：${file.name}（新增 ${data.added_chunks} 个文本块）`;
+      input.value = "";
+      await refreshRagDocs();
+    } catch (e) {
+      if (status) status.textContent = `❌ 上传失败：${e.message || e}`;
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "上传";
+      }
+    }
+  }
+
   function switchCapTab(tab) {
     document.querySelectorAll("[data-cap-tab]").forEach((btn) => {
       const active = btn.dataset.capTab === tab;
@@ -1933,6 +2371,7 @@
     $("capSkillsPanel").classList.toggle("hidden", tab !== "skills");
     $("capRagPanel").classList.toggle("hidden", tab !== "rag");
     $("capMcpPanel").classList.toggle("hidden", tab !== "mcp");
+    if (tab === "rag") refreshRagDocs();
   }
 
   async function openCapabilities() {
@@ -2004,19 +2443,16 @@
   async function bootstrapAuth() {
     const params = new URLSearchParams(window.location.search);
     const auth = params.get("auth");
-    if (auth) {
-      window.history.replaceState({}, "", window.location.pathname);
-      if (auth === "unconfigured") {
-        alert("知乎 OAuth 尚未配置，已为你保留体验登录入口。");
-      } else if (auth === "error") {
-        alert("知乎授权失败：" + (params.get("reason") || "未知错误") + "\n可改用体验登录。");
-      }
-    }
+    const authReason = params.get("reason") || "未知错误";
+    if (auth) window.history.replaceState({}, "", window.location.pathname);
+
+    let loaderUser = null;
     try {
       const res = await fetch("/api/auth/zhihu/me");
       if (res.ok) {
         const data = await res.json();
         if (data.logged_in && data.user_id) {
+          loaderUser = data;
           state.userId = data.user_id;
           state.nickname = data.nickname || "知友";
           state.avatarUrl = data.avatar_url || "";
@@ -2030,6 +2466,26 @@
       }
     } catch (e) {
       // 未登录或后端不可用时保留本地身份
+    }
+
+    if (sakuraCtl) {
+      sakuraCtl.updateAuth(loaderUser, {
+        oauthEnabled: state.authConfig ? !!state.authConfig.oauth_enabled : undefined,
+      });
+      if (auth === "ok" && loaderUser) {
+        sakuraCtl.setNotice("知乎授权成功，正在唤醒看山…");
+        setTimeout(() => {
+          if (sakuraCtl) sakuraCtl.enter();
+        }, 1200);
+      } else if (auth === "unconfigured") {
+        sakuraCtl.setNotice("知乎 OAuth 尚未配置，可以先用落樱进入体验");
+      } else if (auth === "error") {
+        sakuraCtl.setNotice("知乎授权失败：" + authReason);
+      }
+    } else if (auth === "unconfigured") {
+      alert("知乎 OAuth 尚未配置，已为你保留体验登录入口。");
+    } else if (auth === "error") {
+      alert("知乎授权失败：" + authReason + "\n可改用体验登录。");
     }
     await loadMemory();
   }
@@ -2060,6 +2516,8 @@
   $("capRagInput").addEventListener("keydown", (e) => {
     if (e.key === "Enter") runRagSearch();
   });
+  $("ragUploadBtn").addEventListener("click", uploadRagFile);
+  $("ragDocsRefresh").addEventListener("click", refreshRagDocs);
 
   $("historyBtn").addEventListener("click", openHistory);
   $("historyClose").addEventListener("click", closeHistory);
@@ -2090,6 +2548,8 @@
   $("evConfirm").addEventListener("click", confirmGenerate);
   $("evCancel").addEventListener("click", cancelEvidence);
   $("svClose").addEventListener("click", closeSourceViewer);
+  const wsRefreshBtn = $("wsRefresh");
+  if (wsRefreshBtn) wsRefreshBtn.addEventListener("click", loadWorkspaceTree);
 
   sendBtn.addEventListener("click", () => send());
   input.addEventListener("input", () => autoGrow(input));
@@ -2111,7 +2571,8 @@
 
   $("hotRefresh").addEventListener("click", loadHotTopics);
 
-  initSakuraLoader();
+  sakuraCtl = initSakuraLoader();
+  loadAuthConfig();
   updateModeUI();
   renderUser();
   updateStanceUI();

@@ -1,0 +1,762 @@
+{
+  "baseline": {
+    "queries": 24,
+    "top_k": 5,
+    "recall_at_k": 1.0,
+    "hit_rate": 1.0,
+    "mrr": 0.9792,
+    "ndcg_at_k": 0.9839,
+    "diversity": 1.0,
+    "avg_latency_ms": 553.4,
+    "per_query": [
+      {
+        "query": "怎么给激动的情绪降温",
+        "recall": 1.0,
+        "first_relevant_rank": 2,
+        "top_docs": [
+          "rag-014",
+          "rag-023",
+          "rag-015",
+          "rag-002",
+          "rag-001"
+        ],
+        "relevant": [
+          "rag-015",
+          "rag-023"
+        ]
+      },
+      {
+        "query": "什么是稻草人谬误",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-003",
+          "rag-001",
+          "rag-007",
+          "rag-011",
+          "rag-010"
+        ],
+        "relevant": [
+          "rag-003"
+        ]
+      },
+      {
+        "query": "稻草人谬误和钢人原则有什么区别",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-001",
+          "rag-003",
+          "rag-007",
+          "rag-011",
+          "rag-005"
+        ],
+        "relevant": [
+          "rag-001",
+          "rag-003"
+        ]
+      },
+      {
+        "query": "怎么复述对方观点确认没有误解",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-014",
+          "rag-001",
+          "rag-024",
+          "rag-010",
+          "rag-003"
+        ],
+        "relevant": [
+          "rag-001",
+          "rag-014"
+        ]
+      },
+      {
+        "query": "确认偏误是什么，怎么克服",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-010",
+          "rag-003",
+          "rag-005",
+          "rag-007",
+          "rag-014"
+        ],
+        "relevant": [
+          "rag-010"
+        ]
+      },
+      {
+        "query": "幸存者偏差的例子",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-011",
+          "rag-010",
+          "rag-003",
+          "rag-005",
+          "rag-007"
+        ],
+        "relevant": [
+          "rag-011"
+        ]
+      },
+      {
+        "query": "假两难非黑即白怎么识别",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-006",
+          "rag-003",
+          "rag-019",
+          "rag-009",
+          "rag-023"
+        ],
+        "relevant": [
+          "rag-006"
+        ]
+      },
+      {
+        "query": "滑坡谬误是什么意思",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-007",
+          "rag-003",
+          "rag-010",
+          "rag-011",
+          "rag-022"
+        ],
+        "relevant": [
+          "rag-007"
+        ]
+      },
+      {
+        "query": "相关不等于因果怎么判断",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-009",
+          "rag-016",
+          "rag-024",
+          "rag-005",
+          "rag-021"
+        ],
+        "relevant": [
+          "rag-009"
+        ]
+      },
+      {
+        "query": "举证责任应该由谁承担",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-008",
+          "rag-014",
+          "rag-018",
+          "rag-004",
+          "rag-016"
+        ],
+        "relevant": [
+          "rag-008"
+        ]
+      },
+      {
+        "query": "信息茧房和回音室效应",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-012",
+          "rag-003",
+          "rag-014",
+          "rag-017",
+          "rag-004"
+        ],
+        "relevant": [
+          "rag-012"
+        ]
+      },
+      {
+        "query": "苏格拉底式提问怎么用",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-013",
+          "rag-014",
+          "rag-004",
+          "rag-023",
+          "rag-020"
+        ],
+        "relevant": [
+          "rag-013"
+        ]
+      },
+      {
+        "query": "事实观点和价值判断怎么区分",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-016",
+          "rag-024",
+          "rag-021",
+          "rag-023",
+          "rag-022"
+        ],
+        "relevant": [
+          "rag-016"
+        ]
+      },
+      {
+        "query": "立场光谱和沉默的大多数",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-017",
+          "rag-011",
+          "rag-005",
+          "rag-010",
+          "rag-024"
+        ],
+        "relevant": [
+          "rag-017"
+        ]
+      },
+      {
+        "query": "利益相关者分析谁受益谁受损",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-018",
+          "rag-011",
+          "rag-021",
+          "rag-017",
+          "rag-019"
+        ],
+        "relevant": [
+          "rag-018"
+        ]
+      },
+      {
+        "query": "找最小共识分阶段推进",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-019",
+          "rag-001",
+          "rag-023",
+          "rag-006",
+          "rag-002"
+        ],
+        "relevant": [
+          "rag-019"
+        ]
+      },
+      {
+        "query": "可证伪性是什么",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-020",
+          "rag-010",
+          "rag-014",
+          "rag-016",
+          "rag-008"
+        ],
+        "relevant": [
+          "rag-020"
+        ]
+      },
+      {
+        "query": "边界条件和适用范围",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-021",
+          "rag-024",
+          "rag-019",
+          "rag-005",
+          "rag-020"
+        ],
+        "relevant": [
+          "rag-021"
+        ]
+      },
+      {
+        "query": "反事实思考和机会成本",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-022",
+          "rag-023",
+          "rag-010",
+          "rag-016",
+          "rag-021"
+        ],
+        "relevant": [
+          "rag-022"
+        ]
+      },
+      {
+        "query": "调解员的中立边界在哪里",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-024",
+          "rag-012",
+          "rag-001",
+          "rag-008",
+          "rag-004"
+        ],
+        "relevant": [
+          "rag-024"
+        ]
+      },
+      {
+        "query": "非暴力沟通的四个步骤",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-002",
+          "rag-023",
+          "rag-024",
+          "rag-013",
+          "rag-001"
+        ],
+        "relevant": [
+          "rag-002"
+        ]
+      },
+      {
+        "query": "诉诸人身的攻击",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-004",
+          "rag-003",
+          "rag-014",
+          "rag-023",
+          "rag-002"
+        ],
+        "relevant": [
+          "rag-004"
+        ]
+      },
+      {
+        "query": "以偏概全的统计错误",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-005",
+          "rag-010",
+          "rag-011",
+          "rag-007",
+          "rag-021"
+        ],
+        "relevant": [
+          "rag-005"
+        ]
+      },
+      {
+        "query": "讨论情绪温度和理性度",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-023",
+          "rag-017",
+          "rag-015",
+          "rag-014",
+          "rag-001"
+        ],
+        "relevant": [
+          "rag-015",
+          "rag-023"
+        ]
+      }
+    ]
+  },
+  "improved": {
+    "queries": 24,
+    "top_k": 5,
+    "recall_at_k": 1.0,
+    "hit_rate": 1.0,
+    "mrr": 0.9792,
+    "ndcg_at_k": 0.9839,
+    "diversity": 1.0,
+    "avg_latency_ms": 565.38,
+    "per_query": [
+      {
+        "query": "怎么给激动的情绪降温",
+        "recall": 1.0,
+        "first_relevant_rank": 2,
+        "top_docs": [
+          "rag-014",
+          "rag-023",
+          "rag-015",
+          "rag-002",
+          "rag-001"
+        ],
+        "relevant": [
+          "rag-015",
+          "rag-023"
+        ]
+      },
+      {
+        "query": "什么是稻草人谬误",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-003",
+          "rag-001",
+          "rag-007",
+          "rag-011",
+          "rag-010"
+        ],
+        "relevant": [
+          "rag-003"
+        ]
+      },
+      {
+        "query": "稻草人谬误和钢人原则有什么区别",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-001",
+          "rag-003",
+          "rag-007",
+          "rag-011",
+          "rag-005"
+        ],
+        "relevant": [
+          "rag-001",
+          "rag-003"
+        ]
+      },
+      {
+        "query": "怎么复述对方观点确认没有误解",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-014",
+          "rag-001",
+          "rag-024",
+          "rag-010",
+          "rag-003"
+        ],
+        "relevant": [
+          "rag-001",
+          "rag-014"
+        ]
+      },
+      {
+        "query": "确认偏误是什么，怎么克服",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-010",
+          "rag-003",
+          "rag-005",
+          "rag-007",
+          "rag-014"
+        ],
+        "relevant": [
+          "rag-010"
+        ]
+      },
+      {
+        "query": "幸存者偏差的例子",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-011",
+          "rag-010",
+          "rag-003",
+          "rag-005",
+          "rag-007"
+        ],
+        "relevant": [
+          "rag-011"
+        ]
+      },
+      {
+        "query": "假两难非黑即白怎么识别",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-006",
+          "rag-003",
+          "rag-019",
+          "rag-023",
+          "rag-009"
+        ],
+        "relevant": [
+          "rag-006"
+        ]
+      },
+      {
+        "query": "滑坡谬误是什么意思",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-007",
+          "rag-003",
+          "rag-010",
+          "rag-011",
+          "rag-022"
+        ],
+        "relevant": [
+          "rag-007"
+        ]
+      },
+      {
+        "query": "相关不等于因果怎么判断",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-009",
+          "rag-016",
+          "rag-024",
+          "rag-005",
+          "rag-021"
+        ],
+        "relevant": [
+          "rag-009"
+        ]
+      },
+      {
+        "query": "举证责任应该由谁承担",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-008",
+          "rag-014",
+          "rag-018",
+          "rag-004",
+          "rag-016"
+        ],
+        "relevant": [
+          "rag-008"
+        ]
+      },
+      {
+        "query": "信息茧房和回音室效应",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-012",
+          "rag-003",
+          "rag-014",
+          "rag-017",
+          "rag-004"
+        ],
+        "relevant": [
+          "rag-012"
+        ]
+      },
+      {
+        "query": "苏格拉底式提问怎么用",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-013",
+          "rag-014",
+          "rag-004",
+          "rag-023",
+          "rag-020"
+        ],
+        "relevant": [
+          "rag-013"
+        ]
+      },
+      {
+        "query": "事实观点和价值判断怎么区分",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-016",
+          "rag-024",
+          "rag-021",
+          "rag-023",
+          "rag-022"
+        ],
+        "relevant": [
+          "rag-016"
+        ]
+      },
+      {
+        "query": "立场光谱和沉默的大多数",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-017",
+          "rag-011",
+          "rag-005",
+          "rag-010",
+          "rag-024"
+        ],
+        "relevant": [
+          "rag-017"
+        ]
+      },
+      {
+        "query": "利益相关者分析谁受益谁受损",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-018",
+          "rag-011",
+          "rag-021",
+          "rag-017",
+          "rag-019"
+        ],
+        "relevant": [
+          "rag-018"
+        ]
+      },
+      {
+        "query": "找最小共识分阶段推进",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-019",
+          "rag-001",
+          "rag-023",
+          "rag-006",
+          "rag-002"
+        ],
+        "relevant": [
+          "rag-019"
+        ]
+      },
+      {
+        "query": "可证伪性是什么",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-020",
+          "rag-010",
+          "rag-014",
+          "rag-016",
+          "rag-008"
+        ],
+        "relevant": [
+          "rag-020"
+        ]
+      },
+      {
+        "query": "边界条件和适用范围",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-021",
+          "rag-024",
+          "rag-019",
+          "rag-020",
+          "rag-005"
+        ],
+        "relevant": [
+          "rag-021"
+        ]
+      },
+      {
+        "query": "反事实思考和机会成本",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-022",
+          "rag-023",
+          "rag-010",
+          "rag-016",
+          "rag-021"
+        ],
+        "relevant": [
+          "rag-022"
+        ]
+      },
+      {
+        "query": "调解员的中立边界在哪里",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-024",
+          "rag-012",
+          "rag-001",
+          "rag-008",
+          "rag-004"
+        ],
+        "relevant": [
+          "rag-024"
+        ]
+      },
+      {
+        "query": "非暴力沟通的四个步骤",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-002",
+          "rag-023",
+          "rag-024",
+          "rag-013",
+          "rag-001"
+        ],
+        "relevant": [
+          "rag-002"
+        ]
+      },
+      {
+        "query": "诉诸人身的攻击",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-004",
+          "rag-003",
+          "rag-014",
+          "rag-023",
+          "rag-002"
+        ],
+        "relevant": [
+          "rag-004"
+        ]
+      },
+      {
+        "query": "以偏概全的统计错误",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-005",
+          "rag-010",
+          "rag-011",
+          "rag-007",
+          "rag-021"
+        ],
+        "relevant": [
+          "rag-005"
+        ]
+      },
+      {
+        "query": "讨论情绪温度和理性度",
+        "recall": 1.0,
+        "first_relevant_rank": 1,
+        "top_docs": [
+          "rag-023",
+          "rag-017",
+          "rag-015",
+          "rag-014",
+          "rag-001"
+        ],
+        "relevant": [
+          "rag-015",
+          "rag-023"
+        ]
+      }
+    ]
+  },
+  "delta": {
+    "recall_at_k": 0.0,
+    "hit_rate": 0.0,
+    "mrr": 0.0,
+    "ndcg_at_k": 0.0,
+    "diversity": 0.0,
+    "avg_latency_ms": 11.98
+  }
+}

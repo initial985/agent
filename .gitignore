@@ -3,6 +3,7 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 .env
+.env.rag
 .DS_Store
 node_modules/
 dist/
@@ -18,3 +19,10 @@ exam_extracted.txt
 output/*.zip
 output/~$*
 *.pyo
+# ==== RAG 服务：大文件与运行时数据（不入库）====
+rag-service/data/pdfs/
+rag-service/data/qdrant/
+backend/data/qdrant/
+backend/data/checkpoints.json
+backend/data/sessions_buffer.json
+backend/data/user_memory.json

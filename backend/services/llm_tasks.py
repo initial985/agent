@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 
-from backend.services import llm
+from backend.services import llm, token_budget
 
 SEARCH_TOOLS = [
     {
@@ -83,6 +83,8 @@ def classify_intent(text: str) -> str:
             {"role": "user", "content": text},
         ],
         temperature=0,
+        max_tokens=token_budget.max_tokens_for("intent"),
+        task="intent",
     )
     intent = str(data.get("intent", "")).strip()
     return intent if intent in ("debate", "qa", "chat", "gossip", "clarify") else ""
@@ -94,7 +96,9 @@ def answer(query: str, memory_context: str = "") -> str:
         [
             {"role": "system", "content": ANSWER_SYSTEM},
             {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
-        ]
+        ],
+        max_tokens=token_budget.max_tokens_for("answer"),
+        task="answer",
     )
 
 
@@ -104,7 +108,9 @@ def chat_reply(query: str, memory_context: str = "") -> str:
         [
             {"role": "system", "content": CHAT_SYSTEM},
             {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
-        ]
+        ],
+        max_tokens=token_budget.max_tokens_for("chat"),
+        task="chat",
     )
 
 
@@ -117,6 +123,8 @@ def gossip(query: str, evidence: list[dict], memory_context: str = "") -> str:
             {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
         ],
         temperature=0.5,
+        max_tokens=token_budget.max_tokens_for("gossip"),
+        task="gossip",
     )
 
 
@@ -131,6 +139,8 @@ def rewrite_queries(question: str) -> list[str]:
             {"role": "user", "content": question},
         ],
         temperature=0,
+        max_tokens=token_budget.max_tokens_for("rewrite"),
+        task="rewrite",
     )
     return [str(x).strip() for x in data.get("queries", []) if str(x).strip()][:3]
 
@@ -148,6 +158,8 @@ def plan_queries(topic: str) -> list[str]:
         tools=SEARCH_TOOLS,
         tool_choice="auto",
         temperature=0.2,
+        max_tokens=token_budget.max_tokens_for("rewrite"),
+        task="rewrite",
     )
     msg = resp.choices[0].message
     queries: list[str] = []
@@ -172,10 +184,7 @@ def analyze(
     memory_context: str = "",
     rag_context: str = "",
 ) -> dict:
-    brief = [
-        {"title": e.get("title"), "stance": e.get("stance"), "excerpt": e.get("excerpt")}
-        for e in evidence
-    ]
+    brief = token_budget.pick_evidence(evidence)
     payload = {
         "topic": topic,
         "user_stance": stance,
@@ -189,7 +198,9 @@ def analyze(
         [
             {"role": "system", "content": ANALYZE_SYSTEM},
             {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
-        ]
+        ],
+        max_tokens=token_budget.max_tokens_for("analyze"),
+        task="analyze",
     )
     pro = [str(x).strip() for x in data.get("pro", []) if str(x).strip()][:4]
     con = [str(x).strip() for x in data.get("con", []) if str(x).strip()][:4]
@@ -209,7 +220,7 @@ def analyze(
 
 
 def review(topic: str, evidence: list[dict], analysis: dict) -> dict:
-    brief = [{"title": e.get("title"), "excerpt": e.get("excerpt")} for e in evidence]
+    brief = token_budget.pick_evidence(evidence)
     data = llm.chat_json(
         [
             {"role": "system", "content": CRITIC_SYSTEM},
@@ -222,6 +233,8 @@ def review(topic: str, evidence: list[dict], analysis: dict) -> dict:
             },
         ],
         temperature=0.1,
+        max_tokens=token_budget.max_tokens_for("review"),
+        task="review",
     )
     note = str(data.get("note", "")).strip() or "看山自查完成，未发现编造。"
     return {"passed": bool(data.get("passed", True)), "note": note}
@@ -253,6 +266,8 @@ def classify_turn(message: str, topic: str, conversation: str = "") -> str:
             {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
         ],
         temperature=0,
+        max_tokens=token_budget.max_tokens_for("route"),
+        task="route",
     )
     intent = str(data.get("intent", "")).strip()
     return intent if intent in ("question", "deeper", "new_topic", "chat") else "question"
@@ -265,6 +280,8 @@ def answer_explore(message: str, context: dict) -> str:
             {"role": "user", "content": json.dumps({"message": message, "context": context}, ensure_ascii=False)},
         ],
         temperature=0.6,
+        max_tokens=token_budget.max_tokens_for("explore"),
+        task="explore",
     )
 
 
@@ -293,6 +310,8 @@ def compose(
             },
         ],
         temperature=0.7,
+        max_tokens=token_budget.max_tokens_for("compose"),
+        task="compose",
     )
     return {
         "narration": str(data.get("narration", "")).strip(),

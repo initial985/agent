@@ -1,0 +1,24 @@
+{
+  "rules": [
+    {
+      "id": "deny-dangerous-shell",
+      "phase": "before_tool",
+      "match": {
+        "tool": "shell_run",
+        "args_contains_any": ["rm -rf", "mkfs", ":(){", "shutdown", "format c:", "del /f /s /q"]
+      },
+      "action": "deny",
+      "reason": "命中危险命令黑名单，已拦截"
+    },
+    {
+      "id": "deny-sensitive-read",
+      "phase": "before_tool",
+      "match": {
+        "tool": "fs_read",
+        "args_contains_any": [".env", "id_rsa", "secret", ".security"]
+      },
+      "action": "deny",
+      "reason": "禁止读取敏感文件"
+    }
+  ]
+}

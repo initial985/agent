@@ -161,8 +161,76 @@
   .sakura-footnote { margin-top: 42px; font-size: 9.5px; letter-spacing: .26em; color: rgba(140, 90, 110, .72); }
   .sakura-flash { pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .98) 0%, rgba(255, 214, 228, .55) 30%, transparent 64%); }
   .sakura-loader.is-charging .sakura-flash { animation: flashBurst 1.85s ease-out forwards; }
-  .sakura-loader.is-charging .sakura-hint { opacity: 0; transition: opacity .3s ease; }
+  .sakura-loader.is-charging .sakura-hint,
+  .sakura-loader.is-charging .sakura-auth { opacity: 0; transition: opacity .3s ease; }
   .sakura-loader.is-leaving .sakura-content { opacity: 0; transform: scale(.96); transition: opacity .7s ease, transform .9s ease; }
+  .sakura-auth {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+    pointer-events: none;
+  }
+  .sakura-auth-user {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px 5px 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .78);
+    border: 1px solid rgba(214, 150, 175, .38);
+    box-shadow: 0 4px 16px rgba(196, 120, 150, .16);
+    backdrop-filter: blur(8px);
+  }
+  .sakura-auth-user[hidden] { display: none; }
+  .sakura-auth-avatar {
+    display: inline-flex;
+    width: 26px;
+    height: 26px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    object-fit: cover;
+    background: linear-gradient(135deg, #ffb3c8, #f472a4);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .sakura-auth-name { color: #8a3d5c; font-size: 12px; font-weight: 600; letter-spacing: .04em; }
+  .sakura-auth-tag {
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(255, 155, 187, .22);
+    color: #b23b6b;
+    font-size: 9.5px;
+    letter-spacing: .1em;
+  }
+  .sakura-oauth-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 20px;
+    border-radius: 999px;
+    border: 1px solid rgba(210, 110, 145, .45);
+    background: linear-gradient(135deg, rgba(255, 255, 255, .92), rgba(255, 235, 243, .78));
+    color: #b23b6b;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    box-shadow: 0 6px 20px rgba(210, 110, 150, .22), inset 0 0 0 1px rgba(255, 255, 255, .6);
+    backdrop-filter: blur(8px);
+    cursor: pointer;
+    transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+  }
+  .sakura-oauth-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    background: #fff;
+    box-shadow: 0 9px 24px rgba(210, 110, 150, .3);
+  }
+  .sakura-oauth-btn:active:not(:disabled) { transform: translateY(0); }
+  .sakura-oauth-btn:disabled { opacity: .68; cursor: progress; }
+  .sakura-auth-status { max-width: 320px; font-size: 10.5px; line-height: 1.6; letter-spacing: .06em; color: #a2607a; }
 
   @keyframes sakuraContentIn {
     from { opacity: 0; transform: translateY(18px); }
@@ -201,7 +269,7 @@
     background-image: linear-gradient(to right, rgba(255, 228, 241, .78), #ffffff) !important;
   }
   body.mode-thinking .typing::after { color: #EC4899; }
-  /* 思考模式：隐藏检索专属区块，显示思考区块 */
+  /* 思考模式：隐藏检索专属区块，显示「左对话 / 中产物 / 右目录」三栏 */
   body.mode-thinking #chatList,
   body.mode-thinking #topicPanel,
   body.mode-thinking #stancePanel,
@@ -211,12 +279,12 @@
   body.mode-thinking #reportBody,
   body.mode-thinking #sourceEmpty,
   body.mode-thinking #sourceViewer { display: none !important; }
-  body.mode-thinking #thinkChatList,
-  body.mode-thinking #thinkTracePanel { display: block !important; }
-  body.mode-thinking #thinkWorkspacePanel { display: flex !important; }
+  body.mode-thinking #thinkChatList { display: block !important; }
+  body.mode-thinking #artifactPanel { display: flex !important; }
+  body.mode-thinking #workspaceTreePanel { display: flex !important; }
   body:not(.mode-thinking) #thinkChatList,
-  body:not(.mode-thinking) #thinkTracePanel,
-  body:not(.mode-thinking) #thinkWorkspacePanel { display: none !important; }
+  body:not(.mode-thinking) #artifactPanel,
+  body:not(.mode-thinking) #workspaceTreePanel { display: none !important; }
   @keyframes modeSwap {
     0% { opacity: 0; transform: translateY(10px) scale(.986); }
     100% { opacity: 1; transform: none; }
@@ -239,6 +307,14 @@
     <p class="sakura-subtitle">点一片落樱，唤醒看山</p>
 
     <p id="sakuraHint" class="sakura-hint">点击飘落的樱花 · 进入 Agent</p>
+
+    <div id="sakuraAuth" class="sakura-auth">
+      <div id="sakuraAuthUser" class="sakura-auth-user" hidden></div>
+      <button id="sakuraOAuthBtn" type="button" class="sakura-oauth-btn">
+        <span aria-hidden="true">🛡️</span><span id="sakuraOAuthBtnText">知乎账号授权登录</span>
+      </button>
+      <p id="sakuraAuthStatus" class="sakura-auth-status">授权后，看山会记住你聊过的话题</p>
+    </div>
 
     <div id="sakuraLoading" class="sakura-progress-wrap hidden">
       <div class="sakura-progress-track">
@@ -367,12 +443,22 @@
       </span>
     </div>
 
-    <div id="thinkTracePanel" class="thin-scroll hidden flex-1 space-y-3 overflow-y-auto p-5">
-      <div class="rounded-2xl border border-pink-100 bg-pink-50/60 px-4 py-3 text-[12px] text-pink-600">
-        <span class="font-semibold">推理 · 工具轨迹</span>
-        <p class="mt-1 text-[11px] text-pink-400">看山在思考模式下的分步推理、工具调用与电脑操作会显示在这里。</p>
+    <div id="artifactPanel" class="hidden min-h-0 flex-1 flex-col overflow-hidden">
+      <div class="flex items-center gap-2 border-b border-pink-100 px-5 py-3">
+        <span class="text-base">🗂️</span>
+        <h3 class="text-[13.5px] font-bold text-slate-800">产物 · 具体内容</h3>
+        <span id="artifactHint" class="ml-auto text-[10.5px] text-pink-400">工具产物与文件会显示在这里</span>
       </div>
-      <div id="thinkTraceList" class="space-y-2"></div>
+      <div id="artifactTabs" class="flex flex-wrap gap-1.5 border-b border-slate-100 px-4 py-2"></div>
+      <div class="thin-scroll relative flex-1 overflow-y-auto p-4">
+        <div id="artifactEmpty" class="flex h-full flex-col items-center justify-center px-6 text-center">
+          <div class="mb-2 text-3xl">🗂️</div>
+          <p class="text-[12.5px] font-semibold text-slate-500">还没有产物</p>
+          <p class="mt-1 text-[11px] text-slate-400">联网检索结果、抓取的网页、生成的文件会出现在这里</p>
+        </div>
+        <div id="artifactBody" class="hidden space-y-3 text-[12px] text-slate-600"></div>
+        <iframe id="artifactFrame" class="hidden h-[calc(100vh-16rem)] w-full rounded-xl border border-slate-200 bg-white"></iframe>
+      </div>
     </div>
 
     <div class="thin-scroll relative flex-1 overflow-y-auto">
@@ -551,11 +637,16 @@
       <button id="svClose" class="flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-600" title="清空">✕</button>
     </div>
 
-    <div id="thinkWorkspacePanel" class="thin-scroll hidden flex-1 flex-col overflow-y-auto p-4">
-      <div class="mb-3 rounded-xl border border-pink-100 bg-pink-50/60 px-3 py-2 text-[11.5px] text-pink-600">
-        工作区 · 屏幕输出（文件内容、命令结果、agent 操作日志）
+    <div id="workspaceTreePanel" class="hidden min-h-0 flex-1 flex-col overflow-hidden">
+      <div class="flex items-center gap-2 border-b border-pink-100 px-4 py-2.5">
+        <span class="text-sm">📁</span>
+        <span class="text-[12.5px] font-bold text-slate-800">结构目录</span>
+        <span id="wsRoot" class="text-[10px] text-pink-400">./</span>
+        <button id="wsRefresh" class="ml-auto rounded-full px-2 py-0.5 text-[10px] font-semibold text-pink-500 transition hover:bg-pink-50">刷新</button>
       </div>
-      <div id="thinkWorkspaceList" class="space-y-2 text-[12px] text-slate-600"></div>
+      <div class="thin-scroll flex-1 overflow-y-auto p-2">
+        <div id="workspaceTreeList" class="space-y-0.5 text-[12px] text-slate-600"></div>
+      </div>
     </div>
 
     <div id="sourceEmpty" class="flex flex-1 flex-col items-center justify-center px-6 text-center">
@@ -652,6 +743,23 @@
         <p class="text-[11px] text-slate-400">加载中…</p>
       </div>
       <div id="capRagPanel" class="hidden">
+        <div class="mb-3 rounded-2xl border border-violet-100 bg-violet-50/50 p-3">
+          <div class="mb-2 flex items-center justify-between">
+            <p class="text-[11.5px] font-bold text-violet-700">📤 上传文档建库</p>
+            <span id="ragDocStats" class="text-[10px] font-medium text-slate-400">—</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="ragUploadInput" type="file" accept=".pdf,.md,.markdown,.txt"
+              class="block w-full flex-1 cursor-pointer text-[11px] text-slate-500 file:mr-2 file:cursor-pointer file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-1.5 file:text-[11px] file:font-semibold file:text-zhihu file:shadow-sm hover:file:bg-blue-50" />
+            <button id="ragUploadBtn" class="shrink-0 rounded-xl bg-zhihu px-4 py-2 text-[12px] font-semibold text-white shadow-sm transition hover:bg-zhihu-dark disabled:cursor-not-allowed disabled:opacity-50">上传</button>
+          </div>
+          <p id="ragUploadStatus" class="mt-1.5 text-[10.5px] leading-relaxed text-violet-500">支持 PDF / Markdown / TXT；按内容去重，上传后即可检索与答疑。</p>
+          <div class="mt-2 flex items-center justify-between">
+            <p class="text-[10px] font-semibold text-slate-400">已入库文档</p>
+            <button id="ragDocsRefresh" class="text-[10px] text-slate-400 transition hover:text-zhihu">刷新</button>
+          </div>
+          <div id="ragDocList" class="thin-scroll mt-1.5 max-h-[20vh] space-y-1 overflow-y-auto"></div>
+        </div>
         <div class="mb-3 flex gap-2">
           <input id="capRagInput" placeholder="检索调解知识，例如：怎么给情绪降温"
             class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[12.5px] outline-none transition focus:border-zhihu focus:bg-white focus:ring-2 focus:ring-blue-100" />

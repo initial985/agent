@@ -21,21 +21,26 @@ import uuid
 from collections.abc import AsyncIterator
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, File, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from backend import config
+from backend import rag as rag_engine
 from backend.graph.build import app_graph, confirm_graph, prepare_graph
+from backend.services import intent_router
+from backend import tools as agent_tools
 from backend.schemas import ChatRequest
 from backend.services import (
+    checkpoint_store,
     llm,
     llm_tasks,
     mcp_gateway,
     memory_store,
     rag_store,
+    session_buffer,
     session_store,
     skill_registry,
     think_agent,
@@ -46,6 +51,13 @@ from backend.services.mock_llm import stream_text
 
 app = FastAPI(title="看山调解员Agent", version="0.5.0")
 
+try:  # 安装配置化拦截策略（Hook 规则引擎）；失败不影响启动
+    from backend.services import policy_engine
+
+    policy_engine.install()
+except Exception:  # noqa: BLE001
+    pass
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -55,6 +67,10 @@ app.add_middleware(
 
 print("[看山] LLM 状态:", config.llm_status(), flush=True)
 print("[看山] 知乎数据状态:", config.zhihu_status(), flush=True)
+try:
+    print("[看山] RAG 状态:", rag_store.stats(), flush=True)
+except Exception as _rag_exc:  # noqa: BLE001 - RAG 初始化失败不影响主服务
+    print("[看山] RAG 初始化跳过:", _rag_exc, flush=True)
 
 SESSIONS: dict[str, dict] = {}
 MAX_SESSIONS = 50
@@ -108,6 +124,22 @@ class SkillRunRequest(BaseModel):
 class RagSearchRequest(BaseModel):
     query: str
     top_k: int = 3
+
+
+class RagAskRequest(BaseModel):
+    query: str
+    top_k: int = 5
+
+
+class AgentTextRequest(BaseModel):
+    text: str
+    context: str = ""
+
+
+class ToolExecRequest(BaseModel):
+    name: str
+    args: dict = {}
+    approved: bool = False
 
 
 @app.middleware("http")
@@ -242,6 +274,22 @@ async def health() -> dict:
     }
 
 
+@app.get("/api/metrics/tokens")
+async def metrics_tokens() -> dict:
+    from backend.rag import retriever as rag_retriever
+    from backend.services import context_manager, json_utils, llm_cache, token_budget
+    from backend.tools import executor
+
+    return {
+        "tokens": token_budget.snapshot(),
+        "cache": llm_cache.stats(),
+        "json": json_utils.stats(),
+        "tools": executor.stats(),
+        "context": context_manager.stats(),
+        "rag": rag_retriever.stats(),
+    }
+
+
 @app.get("/api/capabilities/overview")
 async def capabilities_overview() -> dict:
     return {
@@ -288,6 +336,70 @@ async def rag_search_post(req: RagSearchRequest) -> dict:
     return {"query": req.query, "hits": hits, "count": len(hits)}
 
 
+@app.post("/api/rag/ask")
+async def rag_ask(req: RagAskRequest) -> dict:
+    return rag_engine.answer(req.query, top_k=req.top_k)
+
+
+@app.post("/api/rag/ingest")
+async def rag_ingest(file: UploadFile = File(...), category: str = "上传文档") -> dict:
+    data = await file.read()
+    added = rag_engine.ingest_upload(file.filename or "upload.txt", data, category=category)
+    return {
+        "filename": file.filename,
+        "added_chunks": added,
+        "stats": rag_store.stats(),
+    }
+
+
+@app.post("/api/rag/reload")
+async def rag_reload() -> dict:
+    return rag_store.reload()
+
+
+@app.get("/api/rag/health")
+async def rag_health() -> dict:
+    return {"status": "ok", "rag": rag_store.stats()}
+
+
+@app.get("/api/rag/doc")
+async def rag_doc(doc_id: str) -> dict:
+    doc = rag_engine.get_store().get_document(doc_id)
+    if not doc:
+        return {"error": "not_found", "doc_id": doc_id}
+    return doc
+
+
+@app.post("/api/agent/classify")
+async def agent_classify(req: AgentTextRequest) -> dict:
+    return intent_router.classify(req.text, req.context)
+
+
+@app.post("/api/agent/dispatch")
+async def agent_dispatch(req: AgentTextRequest) -> dict:
+    return intent_router.dispatch(req.text, req.context)
+
+
+@app.get("/api/agent/intents")
+async def agent_intents() -> dict:
+    return {"items": intent_router.list_intents()}
+
+
+@app.get("/api/agent/metrics")
+async def agent_metrics() -> dict:
+    return intent_router.metrics_snapshot()
+
+
+@app.get("/api/tools")
+async def list_tools() -> dict:
+    return {"items": agent_tools.list_tools()}
+
+
+@app.post("/api/tools/execute")
+async def execute_tool(req: ToolExecRequest) -> dict:
+    return agent_tools.execute(req.name, req.args, approved=req.approved)
+
+
 @app.get("/api/mcp/info")
 async def mcp_info() -> dict:
     return mcp_gateway.info()
@@ -305,6 +417,45 @@ async def mcp_endpoint(req: Request) -> JSONResponse:
     if isinstance(payload, list):
         return JSONResponse([mcp_gateway.handle(item) for item in payload])
     return JSONResponse(mcp_gateway.handle(payload))
+
+
+@app.get("/api/workspace/tree")
+async def workspace_tree(path: str = ".", depth: int = 2) -> dict:
+    """返回项目工作目录的目录树（限制深度，屏蔽敏感目录），供思考模式右栏「结构目录」使用。"""
+    depth = max(1, min(depth, 4))
+
+    def walk(rel: str, level: int) -> dict:
+        data = think_agent._fs_list({"path": rel})
+        node = {"name": Path(data["path"]).name or ".", "path": data["path"], "type": "dir", "children": []}
+        for entry in data["entries"]:
+            child = entry["name"] if data["path"] in (".", "") else data["path"].rstrip("/") + "/" + entry["name"]
+            if entry["type"] == "dir":
+                sub = {"name": entry["name"], "path": child, "type": "dir", "children": []}
+                if level < depth:
+                    try:
+                        sub = walk(child, level + 1)
+                    except Exception:  # noqa: BLE001 - 子目录无权限/异常时降级为空
+                        pass
+                node["children"].append(sub)
+            else:
+                node["children"].append(
+                    {"name": entry["name"], "path": child, "type": "file", "size": entry.get("size", 0)}
+                )
+        return node
+
+    try:
+        return walk((path or ".").strip() or ".", 1)
+    except Exception as exc:  # noqa: BLE001
+        return JSONResponse(status_code=400, content={"error": str(exc)})
+
+
+@app.get("/api/workspace/file")
+async def workspace_file(path: str) -> dict:
+    """读取工作目录内文本文件内容（复用思考模式的安全边界与敏感文件屏蔽）。"""
+    try:
+        return think_agent._fs_read({"path": path})
+    except Exception as exc:  # noqa: BLE001
+        return JSONResponse(status_code=400, content={"error": str(exc)})
 
 
 @app.get("/api/session/{session_id}")
@@ -713,7 +864,7 @@ async def think_chat_legacy(req: ThinkChatRequest) -> StreamingResponse:
             yield _sse("done", {"ok": True})
             return
         history = req.messages if isinstance(req.messages, list) else []
-        mem_ctx = memory_store.context_for_prompt(mem_id, limit=6)
+        mem_ctx = memory_store.context_for_prompt(mem_id, limit=6, query=message)
         system = THINK_SYSTEM + (("\n\n" + mem_ctx) if mem_ctx else "")
         messages: list[dict] = [{"role": "system", "content": system}]
         for item in history[-20:]:
@@ -842,7 +993,17 @@ async def think_chat(req: ThinkChatRequest) -> StreamingResponse:
             yield _sse("done", {"ok": True})
             return
         history = req.messages if isinstance(req.messages, list) else []
-        mem_ctx = memory_store.context_for_prompt(mem_id, limit=6)
+        used_buffer = False
+        if not history:
+            stored_history = session_buffer.history_for(mem_id)
+            if stored_history:
+                history = stored_history
+                used_buffer = True
+        mem_ctx = memory_store.context_for_prompt(mem_id, limit=6, query=message)
+        if used_buffer:
+            buffered_summary = session_buffer.summary_for(mem_id)
+            if buffered_summary:
+                mem_ctx = (buffered_summary + "\n\n" + mem_ctx).strip()
         intent = await asyncio.to_thread(think_agent.classify_intent, message, mem_ctx)
         yield _sse("intent", intent)
         if not llm.enabled():
@@ -864,6 +1025,7 @@ async def think_chat(req: ThinkChatRequest) -> StreamingResponse:
         async for kind, event, data in _stream_text(final):
             yield _sse(event, data)
         memory_store.record_turn(mem_id, req.nickname, message, final)
+        session_buffer.append(mem_id, message, final, meta={"user_id": user_id})
         yield _sse("done", {"ok": True, "mode": "thinking"})
 
     return StreamingResponse(event_stream(), media_type="text/event-stream")
@@ -875,7 +1037,7 @@ async def think_approve(req: ThinkApproveRequest) -> StreamingResponse:
 
     async def event_stream() -> AsyncIterator[str]:
         yield _sse("mode", {"mode": "thinking"})
-        state = THINK_SESSIONS.get(session_id)
+        state = THINK_SESSIONS.get(session_id) or checkpoint_store.load(session_id)
         if not state:
             yield _sse("error", {"message": "会话已过期，请重新发起"})
             yield _sse("done", {"ok": False})
@@ -939,6 +1101,12 @@ async def think_approve(req: ThinkApproveRequest) -> StreamingResponse:
             state.get("nickname", "知友"),
             state.get("message", ""),
             final,
+        )
+        session_buffer.append(
+            _think_memory_id(state.get("user_id", "")),
+            state.get("message", ""),
+            final,
+            meta={"user_id": state.get("user_id", "")},
         )
         yield _sse("done", {"ok": True, "mode": "thinking"})
 
